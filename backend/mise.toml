@@ -59,6 +59,6 @@ set -e
 if podman pod exists postgres-home-pod; then
   podman pod start postgres-home-pod
 else
-  podman kube play postgres.yaml
+  podman kube play postgres.yaml --network=slirp4netns
 fi
 '''
