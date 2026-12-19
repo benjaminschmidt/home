@@ -46,13 +46,25 @@
         "mise"
       ],
       "matchDatasources": [
-        "github-releases"
+        "github-tags"
       ],
       "matchPackageNames": [
         "apache/maven"
       ],
       "automerge": true,
       "extractVersion": "^maven-(?<version>.*)$"
+    },
+    {
+      "description": "Group Maven updates across mise and the backend container",
+      "matchManagers": [
+        "mise",
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "apache/maven",
+        "docker.io/library/maven"
+      ],
+      "groupName": "maven"
     }
   ],
   "customManagers": [
