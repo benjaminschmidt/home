@@ -55,16 +55,17 @@
       "extractVersion": "^maven-(?<version>.*)$"
     },
     {
-      "description": "Group Maven updates across mise and the backend container",
+      "description": "Let the Java LTS preset match the official Docker Hub image",
+      "matchDatasources": [
+        "docker"
+      ],
       "matchManagers": [
-        "mise",
         "dockerfile"
       ],
       "matchPackageNames": [
-        "apache/maven",
-        "docker.io/library/maven"
+        "docker.io/library/eclipse-temurin"
       ],
-      "groupName": "maven"
+      "overrideDepName": "eclipse-temurin"
     }
   ],
   "customManagers": [
