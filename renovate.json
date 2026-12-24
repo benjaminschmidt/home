@@ -3,7 +3,7 @@
   "extends": [
     "workarounds:javaLTSVersions"
   ],
-  "minimumReleaseAge": "14 days",
+  "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "ignorePaths": [
     "frontend/public/manifest.json"

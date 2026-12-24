@@ -1,5 +1,5 @@
 allowBuilds:
   esbuild: true
-minimumReleaseAge: 18720
+minimumReleaseAge: 8640
 overrides:
   home-api: link:../api

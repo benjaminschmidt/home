@@ -9,7 +9,7 @@ config_roots = [
 lockfile = false
 
 [settings]
-minimum_release_age = "13d"
+minimum_release_age = "6d"
 
 [tasks.check]
 depends = [
