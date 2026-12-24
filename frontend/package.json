@@ -42,22 +42,22 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@faker-js/faker": "10.6.0",
     "@feature-sliced/steiger-plugin": "0.8.2",
     "@tanstack/devtools-vite": "0.8.7",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
-    "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "fishery": "2.4.0",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "steiger": "0.10.0",
     "typescript": "6.0.3",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2",
     "web-vitals": "6.2.3"
   }

@@ -44,7 +44,7 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-
       - name: Set up mise
-        uses: https://github.com/jdx/mise-action@v5.6.0
+        uses: https://github.com/jdx/mise-action@v5.6.2
         with:
           working_directory: backend
           github_token: ${{ secrets.TOKEN_GITHUB }}
@@ -65,7 +65,7 @@ jobs:
           restore-keys: |
             pnpm-${{ runner.os }}-
       - name: Set up mise
-        uses: https://github.com/jdx/mise-action@v5.6.0
+        uses: https://github.com/jdx/mise-action@v5.6.2
         with:
           working_directory: frontend
           github_token: ${{ secrets.TOKEN_GITHUB }}
@@ -79,6 +79,6 @@ jobs:
         with:
           fetch-depth: 0
       - name: Obtain next version
-        uses: https://forgejo.fuzzyhome.net/phaib/simple-semantic-release@1.3.9
+        uses: https://forgejo.fuzzyhome.net/phaib/simple-semantic-release@1.3.10
         with:
           create-release: false
