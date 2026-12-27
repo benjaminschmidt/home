@@ -1,0 +1,24 @@
+title: RecipeIngredientDto
+type: object
+description: "The amount is measured in either 'unit' or the custom unit with 'customUnitId'. Exactly one of them is set."
+required: [
+  "amount", "ingredientVariantId", "ingredient"
+]
+properties:
+  amount:
+    type: number
+    format: double
+    minimum: 0
+    exclusiveMinimum: true
+  unit:
+    $ref: '../ingredients/GenericUnitDto.yaml'
+  customUnitId:
+    type: string
+    format: uuid
+    description: "Refers to one of the custom units of 'ingredient'."
+  ingredientVariantId:
+    type: string
+    format: uuid
+    description: "Refers to one of the variants of 'ingredient'."
+  ingredient:
+    $ref: '../ingredients/IngredientDto.yaml'

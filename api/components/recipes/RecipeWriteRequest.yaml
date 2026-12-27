@@ -1,0 +1,24 @@
+title: RecipeWriteRequest
+type: object
+description: >-
+  Writable recipe properties, including the complete lists of ingredients and
+  instructions. The order of both lists is preserved. An update replaces the
+  existing lists.
+required: [
+  "name", "portions", "recipeIngredients", "recipeInstructions"
+]
+properties:
+  name:
+    type: string
+    nullable: false
+  portions:
+    type: integer
+    minimum: 1
+  recipeIngredients:
+    type: array
+    items:
+      $ref: './RecipeIngredientWriteRequest.yaml'
+  recipeInstructions:
+    type: array
+    items:
+      $ref: './RecipeInstructionWriteRequest.yaml'

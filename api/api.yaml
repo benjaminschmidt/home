@@ -15,3 +15,7 @@ paths:
     $ref: './paths/ingredients/ingredientId/custom-units.yaml'
   /ingredients/{ingredientId}/custom-units/{unitId}:
     $ref: './paths/ingredients/ingredientId/custom-units/unitId.yaml'
+  /recipes:
+    $ref: './paths/recipes.yaml'
+  /recipes/{recipeId}:
+    $ref: './paths/recipes/recipeId.yaml'

@@ -1,0 +1,64 @@
+get:
+  summary: List all recipes
+  operationId: listRecipes
+  parameters:
+    - name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    - name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    - name: search
+      in: query
+      schema:
+        type: string
+  responses:
+    '200':
+      description: A list of recipes sorted by name
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/recipes/RecipeDto.yaml'
+    '500':
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '../components/errors/ErrorDto.yaml'
+post:
+  summary: Create a new recipe
+  operationId: createRecipe
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/recipes/RecipeWriteRequest.yaml'
+  responses:
+    '201':
+      description: Successfully created recipe
+      content:
+        application/json:
+          schema:
+            $ref: '../components/recipes/RecipeDto.yaml'
+    '400':
+      description: Recipe invalid
+      content:
+        application/json:
+          schema:
+            $ref: '../components/errors/ErrorDto.yaml'
+    '500':
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '../components/errors/ErrorDto.yaml'

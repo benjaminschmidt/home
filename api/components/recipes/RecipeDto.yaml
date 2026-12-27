@@ -1,0 +1,26 @@
+title: RecipeDto
+type: object
+required: [
+  "id", "name", "portions", "recipeIngredients", "recipeInstructions"
+]
+properties:
+  id:
+    type: string
+    format: uuid
+    readOnly: true
+  name:
+    type: string
+    nullable: false
+  portions:
+    type: integer
+    minimum: 1
+  recipeIngredients:
+    type: array
+    description: "Ingredients in display order."
+    items:
+      $ref: './RecipeIngredientDto.yaml'
+  recipeInstructions:
+    type: array
+    description: "Instructions in the order of the steps."
+    items:
+      $ref: './RecipeInstructionDto.yaml'

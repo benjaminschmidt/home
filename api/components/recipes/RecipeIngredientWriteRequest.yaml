@@ -1,0 +1,23 @@
+title: RecipeIngredientWriteRequest
+type: object
+description: >-
+  Writable recipe ingredient properties. Exactly one of 'unit' and
+  'customUnitId' must be provided. A custom unit must belong to the same
+  ingredient as the variant.
+required: [
+  "amount", "ingredientVariantId"
+]
+properties:
+  amount:
+    type: number
+    format: double
+    minimum: 0
+    exclusiveMinimum: true
+  unit:
+    $ref: '../ingredients/GenericUnitDto.yaml'
+  customUnitId:
+    type: string
+    format: uuid
+  ingredientVariantId:
+    type: string
+    format: uuid

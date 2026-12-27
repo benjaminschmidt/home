@@ -1,0 +1,9 @@
+title: RecipeInstructionWriteRequest
+type: object
+required: [
+  "instruction"
+]
+properties:
+  instruction:
+    type: string
+    nullable: false

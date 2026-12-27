@@ -23,10 +23,12 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import net.fuzzyhome.home.database.enums.VolumeUnit;
 import net.fuzzyhome.home.database.enums.WeightUnit;
+import org.hibernate.annotations.BatchSize;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 @AllArgsConstructor
+@BatchSize(size = 100)
 @Builder
 @Entity
 @Getter
@@ -62,11 +64,13 @@ public class Ingredient {
     @Nullable
     private VolumeUnit conversionVolumeUnit;
 
+    @BatchSize(size = 100)
     @Nullable
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, mappedBy = "ingredient", orphanRemoval = true)
     @OrderBy("description ASC")
     private List<IngredientVariant> ingredientVariants;
 
+    @BatchSize(size = 100)
     @Nullable
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, mappedBy = "ingredient", orphanRemoval = true)
     private List<CustomUnit> customUnits;

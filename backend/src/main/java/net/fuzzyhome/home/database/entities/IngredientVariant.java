@@ -21,10 +21,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import net.fuzzyhome.home.database.enums.GenericUnit;
+import org.hibernate.annotations.BatchSize;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 @AllArgsConstructor
+@BatchSize(size = 100)
 @Builder
 @Entity
 @Getter

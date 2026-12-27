@@ -1,0 +1,89 @@
+get:
+  summary: Get a specific recipe
+  operationId: getRecipe
+  parameters:
+    - name: recipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '200':
+      description: Retrieved recipe
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/recipes/RecipeDto.yaml'
+    '404':
+      description: Recipe not found
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
+    '500':
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
+put:
+  summary: Update a recipe
+  operationId: updateRecipe
+  parameters:
+    - name: recipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/recipes/RecipeWriteRequest.yaml'
+  responses:
+    '200':
+      description: Successfully updated recipe
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/recipes/RecipeDto.yaml'
+    '400':
+      description: Recipe invalid
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
+    '404':
+      description: Recipe not found
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
+    '500':
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
+delete:
+  summary: Delete a recipe
+  operationId: deleteRecipe
+  parameters:
+    - name: recipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '204':
+      description: Recipe successfully deleted
+    '500':
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
