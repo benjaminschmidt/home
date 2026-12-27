@@ -1,22 +1,37 @@
 # Build from the repository root so Maven can resolve ../api/api.yaml:
 # podman build -f backend/Containerfile -t home-backend .
 
-FROM docker.io/library/maven:3.10.3-eclipse-temurin-25 AS builder
+FROM docker.io/library/debian:trixie-slim AS builder
 
 ARG APP_VERSION=0.0.0
 
-WORKDIR /workspace
+ENV MISE_INSTALL_PATH="/usr/local/bin/mise"
+ENV MISE_TRUSTED_CONFIG_PATHS="/workspace"
 
-# The backend's OpenAPI generator reads the contract outside backend/.
-COPY api/api.yaml api/api.yaml
-COPY api/paths api/paths
-COPY api/components api/components
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY backend/pom.xml backend/pom.xml
-COPY backend/src backend/src
+RUN curl -fsSL https://mise.run -o /tmp/mise-install.sh \
+    && sh /tmp/mise-install.sh \
+    && rm /tmp/mise-install.sh
 
 WORKDIR /workspace/backend
-RUN mvn --batch-mode --no-transfer-progress clean package \
+
+# Install Java and Maven before copying sources so this layer stays cached
+# until the tool versions change.
+COPY backend/mise.toml backend/mise.lock ./
+RUN mise install --locked
+
+# The backend's OpenAPI generator reads the contract outside backend/.
+COPY api/api.yaml /workspace/api/api.yaml
+COPY api/paths /workspace/api/paths
+COPY api/components /workspace/api/components
+
+COPY backend/pom.xml pom.xml
+COPY backend/src src
+
+RUN mise exec -- mvn --batch-mode --no-transfer-progress clean package \
         -DskipTests \
         -Drevision="${APP_VERSION}" \
     && cp "target/home-${APP_VERSION}.jar" /workspace/app.jar
