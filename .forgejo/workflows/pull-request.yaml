@@ -37,7 +37,8 @@ jobs:
       - name: Check out repository code
         uses: actions/checkout@v7.0.1
       - name: Restore Maven cache
-        uses: actions/cache@v6.1.0
+        id: maven-cache
+        uses: actions/cache/restore@v6.1.0
         with:
           key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
           path: ~/.m2/repository
@@ -48,6 +49,16 @@ jobs:
         with:
           working_directory: backend
           github_token: ${{ secrets.TOKEN_GITHUB }}
+      # Save before the tests so that a failing test does not discard the downloads.
+      - name: Download Maven dependencies
+        if: ${{ steps.maven-cache.outputs.cache-hit != 'true' }}
+        run: mise //backend:fetch
+      - name: Save Maven cache
+        if: ${{ steps.maven-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+          path: ~/.m2/repository
       - name: Run backend tests
         run: mise //backend:ci
   run-frontend-tests:
@@ -58,7 +69,8 @@ jobs:
       - name: Check out repository code
         uses: actions/checkout@v7.0.1
       - name: Restore pnpm cache
-        uses: actions/cache@v6.1.0
+        id: pnpm-cache
+        uses: actions/cache/restore@v6.1.0
         with:
           key: pnpm-${{ runner.os }}-${{ hashFiles('api/pnpm-lock.yaml', 'frontend/pnpm-lock.yaml') }}
           path: .pnpm-store
@@ -69,6 +81,16 @@ jobs:
         with:
           working_directory: frontend
           github_token: ${{ secrets.TOKEN_GITHUB }}
+      # Save before the tests so that a failing test does not discard the downloads.
+      - name: Download pnpm dependencies
+        if: ${{ steps.pnpm-cache.outputs.cache-hit != 'true' }}
+        run: CI=true mise //frontend:fetch
+      - name: Save pnpm cache
+        if: ${{ steps.pnpm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}
+          path: .pnpm-store
       - name: Run frontend tests
         run: CI=true mise //frontend:ci
   check-commit-messages:

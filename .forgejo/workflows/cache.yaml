@@ -1,0 +1,39 @@
+---
+name: Cache pipeline
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Caches written by a pull request are only readable by that pull request, while
+# caches written here are readable by all of them. The keys and paths have to
+# match pull-request.yaml. The frontend caches are written by build.yaml.
+jobs:
+  warm-backend-cache:
+    runs-on: ubuntu-rootless-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7.0.1
+      - name: Look up Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          path: ~/.m2/repository
+          lookup-only: true
+      # Also restores and saves the cache for the backend tools.
+      - name: Set up mise
+        uses: https://github.com/jdx/mise-action@v5.6.2
+        with:
+          working_directory: backend
+          github_token: ${{ secrets.TOKEN_GITHUB }}
+      - name: Download Maven dependencies
+        if: ${{ steps.maven-cache.outputs.cache-hit != 'true' }}
+        run: mise //backend:fetch
+      - name: Save Maven cache
+        if: ${{ steps.maven-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+          path: ~/.m2/repository

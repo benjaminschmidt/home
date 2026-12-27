@@ -34,6 +34,10 @@ run = "mvn clean verify"
 [tasks.ci]
 run = "mvn -B clean verify"
 
+[tasks.fetch]
+description = "Download dependencies and plugins into the local Maven repository"
+run = "mvn -B -ntp dependency:go-offline"
+
 [tasks.db-delete]
 description = "Stop and remove local Postgres including volume"
 run = '''
