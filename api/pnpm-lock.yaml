@@ -12,8 +12,8 @@ importers:
         specifier: 0.99.0
         version: 0.99.0(typescript@6.0.3)
       rimraf:
-        specifier: 6.1.5
-        version: 6.1.5
+        specifier: 6.1.6
+        version: 6.1.6
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -136,8 +136,8 @@ packages:
     resolution: {integrity: sha512-r+mvuDjrjMpsdw46Kmeydb8bdHm7wOKw8wNBtTndkjbPjgAp5oUJUxRE76wZFknxIPokfWvep2qSXK37aXE6zg==}
     hasBin: true
 
-  glob@15.0.8:
-    resolution: {integrity: sha512-7VD35dP9lPgD6E8QIlQcFxUv28cu04HE7EsLOzb4fvbJmdy3NazgLGMd+SGrZWjob0ZPYubRz95Am9M7bH/RDQ==}
+  glob@15.0.9:
+    resolution: {integrity: sha512-EhPyXcDQZ2vj4bNPJp4+W69z70+i0WgA5CwgQhvGfJ7liP7r2hFHBC3n9W6eS/dxWqOgvWLHDw26W/PO7LVsAA==}
     engines: {node: 20 || >=22}
 
   is-docker@3.0.0:
@@ -169,8 +169,8 @@ packages:
     resolution: {integrity: sha512-ePWsvanv0DWuDRsW8dnt+R4jQ31SCRCQ7hhNcPXZPsoBZiemuZNYGf7adZdqX2D86j6rvKp3RpCxVTSb8WQlOw==}
     hasBin: true
 
-  minimatch@11.0.18:
-    resolution: {integrity: sha512-sL8R+gWZvASkF/qbV/71se5RXpyx5SkNvOZbJUVQX5fHHVnuMKJ5nm3l+pAyr+nlaYuKdRJLikWQDD4w324DvA==}
+  minimatch@11.0.21:
+    resolution: {integrity: sha512-MhIDAXkYLC3dd86HJ0tXjjwa1f0KqNG9God8K4clEF1RoSPN2ewMH9qbglXX2r/ik/S1ihBgFUWYVre2jwTpVg==}
     engines: {node: 20 || >=22}
 
   ohash@2.0.12:
@@ -214,8 +214,8 @@ packages:
   resolve-pkg-maps@1.0.0:
     resolution: {integrity: sha512-seS2Tj26TBVOC2NIc2rOe2y2ZO7efxITtLZcGSOnHHNOQ7CkiUBfw0Iw2ck6xkIhPwLhKNLS8BO+hEpngQlqzw==}
 
-  rimraf@6.1.5:
-    resolution: {integrity: sha512-gcNfGUwu0LdM82sEP6J43BqBEtmPXbUEFRqLx44N5QuWI/juZWh78V6op/0LAO0oEZF11+4niWgJqpzKdmpQVw==}
+  rimraf@6.1.6:
+    resolution: {integrity: sha512-pM3zwgzD1R0teSBwc/fPtyCmfdrU/xz6eS/3zK0obbTmDV1Pg50ep2qnSiXO4On71AMBgsSSrnET5U12OtYdlw==}
     engines: {node: 20 || >=22}
     hasBin: true
 
@@ -378,9 +378,9 @@ snapshots:
 
   giget@3.3.1: {}
 
-  glob@15.0.8:
+  glob@15.0.9:
     dependencies:
-      minimatch: 11.0.18
+      minimatch: 11.0.21
       path-scurry: 4.1.4
 
   is-docker@3.0.0: {}
@@ -403,7 +403,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  minimatch@11.0.18:
+  minimatch@11.0.21:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.9
       brace-expansion: 5.0.12
@@ -446,9 +446,9 @@ snapshots:
 
   resolve-pkg-maps@1.0.0: {}
 
-  rimraf@6.1.5:
+  rimraf@6.1.6:
     dependencies:
-      glob: 15.0.8
+      glob: 15.0.9
       package-json-from-dist: 1.0.1
 
   run-applescript@7.1.0: {}
