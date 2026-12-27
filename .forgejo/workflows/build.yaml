@@ -5,9 +5,9 @@ on:
     types: [ edited, published ]
   workflow_dispatch:
 
-# Builds share one persistent builder, so they must not run in parallel.
+# Runs share one persistent container builder, so they must not overlap.
 concurrency:
-  group: build-backend-container
+  group: build
   cancel-in-progress: false
 
 jobs:
@@ -44,3 +44,51 @@ jobs:
             APP_VERSION=${{ steps.version.outputs.version }}
           push: true
           tags: ${{ vars.SERVER_DOMAIN }}/${{ github.repository_owner }}/home-backend:${{ steps.version.outputs.version }}
+  build-frontend-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Get version
+        id: version
+        run: |
+          version="$(git describe --abbrev=0 --tags)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: Restore pnpm cache
+        uses: actions/cache@v6.1.0
+        with:
+          key: pnpm-${{ runner.os }}-${{ hashFiles('api/pnpm-lock.yaml', 'frontend/pnpm-lock.yaml') }}
+          path: .pnpm-store
+          restore-keys: |
+            pnpm-${{ runner.os }}-
+      - name: Set up mise
+        uses: https://github.com/jdx/mise-action@v5.6.2
+        with:
+          working_directory: frontend
+          github_token: ${{ secrets.TOKEN_GITHUB }}
+      - name: Build static files
+        run: CI=true mise //frontend:build
+      - name: Publish package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PACKAGE_URL: ${{ github.server_url }}/api/packages/${{ github.repository_owner }}/generic/home-frontend/${{ steps.version.outputs.version }}
+          PACKAGE_USER: ${{ github.repository_owner }}
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+        run: |
+          archive="home-frontend-${VERSION}.tar.gz"
+          tar -czf "${archive}" -C frontend dist
+
+          # Forgejo rejects uploads of existing files, so remove an earlier build first.
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --user "${PACKAGE_USER}:${PACKAGE_TOKEN}" \
+            --request DELETE "${PACKAGE_URL}")"
+          case "${status}" in
+            204|404) ;;
+            *) echo "Deleting the existing package failed with status ${status}"; exit 1 ;;
+          esac
+
+          curl --fail --silent --show-error \
+            --user "${PACKAGE_USER}:${PACKAGE_TOKEN}" \
+            --upload-file "${archive}" "${PACKAGE_URL}/${archive}"
