@@ -3,8 +3,6 @@
 
 FROM docker.io/library/debian:trixie-slim AS builder
 
-ARG APP_VERSION=0.0.0
-
 ENV MISE_INSTALL_PATH="/usr/local/bin/mise"
 ENV MISE_TRUSTED_CONFIG_PATHS="/workspace"
 
@@ -31,7 +29,10 @@ COPY api/components /workspace/api/components
 COPY backend/pom.xml pom.xml
 COPY backend/src src
 
-RUN mise exec -- mvn --batch-mode --no-transfer-progress clean package \
+# Declared late because a new value invalidates the cache of every later RUN.
+ARG APP_VERSION=0.0.0
+RUN --mount=type=cache,target=/root/.m2/repository \
+    mise exec -- mvn --batch-mode --no-transfer-progress clean package \
         -DskipTests \
         -Drevision="${APP_VERSION}" \
     && cp "target/home-${APP_VERSION}.jar" /workspace/app.jar
