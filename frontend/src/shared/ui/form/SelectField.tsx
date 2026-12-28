@@ -1,4 +1,5 @@
 import FormControl from "@mui/material/FormControl";
+import FormHelperText from "@mui/material/FormHelperText";
 import InputLabel from "@mui/material/InputLabel";
 import ListSubheader from "@mui/material/ListSubheader";
 import MenuItem from "@mui/material/MenuItem";
@@ -20,6 +21,7 @@ type SelectFieldItem =
 
 type SelectFieldProps = {
 	disabled?: boolean;
+	errorMessage?: string;
 	handleChange: (value: string) => void;
 	items: SelectFieldItem[];
 	label: string;
@@ -28,6 +30,7 @@ type SelectFieldProps = {
 
 const SelectField = ({
 	disabled = false,
+	errorMessage,
 	handleChange,
 	items,
 	label,
@@ -69,7 +72,11 @@ const SelectField = ({
 	});
 
 	return (
-		<FormControl fullWidth disabled={disabled}>
+		<FormControl
+			fullWidth
+			disabled={disabled}
+			error={errorMessage !== undefined}
+		>
 			<InputLabel id={labelId}>{label}</InputLabel>
 			<Select
 				disabled={disabled}
@@ -80,6 +87,9 @@ const SelectField = ({
 			>
 				{selectItems}
 			</Select>
+			{errorMessage !== undefined && (
+				<FormHelperText>{errorMessage}</FormHelperText>
+			)}
 		</FormControl>
 	);
 };

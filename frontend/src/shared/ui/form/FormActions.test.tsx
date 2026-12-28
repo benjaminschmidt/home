@@ -1,28 +1,28 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { IngredientFormActions } from "@/pages/ingredient-edit/ui/IngredientFormActions.tsx";
+import { FormActions } from "@/shared/ui/form/FormActions.tsx";
 
 afterEach(cleanup);
 
 const renderActions = (
-	overrides: Partial<ComponentProps<typeof IngredientFormActions>> = {},
+	overrides: Partial<ComponentProps<typeof FormActions>> = {},
 ) => {
-	const props: ComponentProps<typeof IngredientFormActions> = {
-		canSaveAll: true,
+	const props: ComponentProps<typeof FormActions> = {
+		canSave: true,
 		onCancel: vi.fn(),
-		onDiscardAll: vi.fn(),
-		onSaveAll: vi.fn(),
-		unsavedCount: 1,
+		onDiscard: vi.fn(),
+		onSave: vi.fn(),
+		hasUnsavedChanges: true,
 		...overrides,
 	};
 
-	render(<IngredientFormActions {...props} />);
+	render(<FormActions {...props} />);
 	return props;
 };
 
-describe("IngredientFormActions", () => {
-	test("renders the actions, unsaved count, and update error", () => {
+describe("FormActions", () => {
+	test("renders the actions, unsaved label, and update error", () => {
 		// when
 		renderActions({ errorMessage: "Some changes could not be saved." });
 
@@ -30,17 +30,17 @@ describe("IngredientFormActions", () => {
 		expect(screen.getByRole("region", { name: "Form actions" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Reset" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Save all" })).toBeTruthy();
-		expect(screen.getByText("1 unsaved change")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+		expect(screen.getByText("Unsaved changes")).toBeTruthy();
 		expect(screen.getByText("Some changes could not be saved.")).toBeTruthy();
 	});
 
-	test("disables Save all when there are no unsaved changes", () => {
+	test("disables Save when there are no unsaved changes", () => {
 		// when
-		renderActions({ canSaveAll: false, unsavedCount: 0 });
+		renderActions({ canSave: false, hasUnsavedChanges: false });
 
 		// then
-		expect(screen.getByRole("button", { name: "Save all" })).toHaveProperty(
+		expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
 			"disabled",
 			true,
 		);
@@ -72,12 +72,12 @@ describe("IngredientFormActions", () => {
 
 		// when
 		fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-		fireEvent.click(screen.getByRole("button", { name: "Save all" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
 		// then
-		expect(props.onDiscardAll).toHaveBeenCalledOnce();
-		expect(props.onSaveAll).toHaveBeenCalledOnce();
+		expect(props.onDiscard).toHaveBeenCalledOnce();
+		expect(props.onSave).toHaveBeenCalledOnce();
 		expect(props.onCancel).toHaveBeenCalledOnce();
 	});
 
@@ -94,7 +94,7 @@ describe("IngredientFormActions", () => {
 			"disabled",
 			true,
 		);
-		expect(screen.getByRole("button", { name: "Save all" })).toHaveProperty(
+		expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
 			"disabled",
 			true,
 		);
@@ -104,14 +104,23 @@ describe("IngredientFormActions", () => {
 		);
 	});
 
-	test("provides a tooltip for Save all", async () => {
+	test("provides a tooltip for Save", async () => {
 		// given
 		renderActions();
 
 		// when
-		fireEvent.mouseOver(screen.getByRole("button", { name: "Save all" }));
+		fireEvent.mouseOver(screen.getByRole("button", { name: "Save" }));
 
 		// then
-		expect((await screen.findByRole("tooltip")).textContent).toBe("Save all");
+		expect((await screen.findByRole("tooltip")).textContent).toBe("Save");
+	});
+
+	test("uses custom labels", () => {
+		// when
+		renderActions({ saveLabel: "Save all", unsavedLabel: "2 unsaved changes" });
+
+		// then
+		expect(screen.getByRole("button", { name: "Save all" })).toBeTruthy();
+		expect(screen.getByText("2 unsaved changes")).toBeTruthy();
 	});
 });

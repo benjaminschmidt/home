@@ -1,7 +1,7 @@
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import type { IngredientDto, IngredientWriteRequest } from "home-api";
 import { updateIngredient } from "home-api";
-import { getMutationResponseData } from "@/entities/ingredients/api/mutationResponse.ts";
+import { getMutationResponseData } from "@/shared/api";
 
 type UpdateIngredientVariables = {
 	ingredientId: string;

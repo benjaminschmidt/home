@@ -1,6 +1,6 @@
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import { deleteIngredient } from "home-api";
-import { throwIfMutationResponseError } from "@/entities/ingredients/api/mutationResponse.ts";
+import { throwIfMutationResponseError } from "@/shared/api";
 
 const createDeleteIngredientMutationOptions = (
 	queryClient: QueryClient,

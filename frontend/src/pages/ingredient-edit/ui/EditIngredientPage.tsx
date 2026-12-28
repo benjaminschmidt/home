@@ -33,13 +33,13 @@ import {
 } from "@/pages/ingredient-edit/ui/CustomUnitForm.tsx";
 import { DeleteIngredientDialog } from "@/pages/ingredient-edit/ui/DeleteIngredientDialog.tsx";
 import { IngredientBaseForm } from "@/pages/ingredient-edit/ui/IngredientBaseForm.tsx";
-import { IngredientFormActions } from "@/pages/ingredient-edit/ui/IngredientFormActions.tsx";
 import {
 	type IngredientVariantEditorHandle,
 	type IngredientVariantEditorState,
 	IngredientVariantForm,
 } from "@/pages/ingredient-edit/ui/IngredientVariantForm.tsx";
 import { AddButton } from "@/shared/ui/button";
+import { FormActions } from "@/shared/ui/form";
 
 type EditIngredientPageProps = {
 	mode: "edit" | "create";
@@ -648,12 +648,12 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 		<>
 			<Box sx={{ mx: "auto", width: "100%", maxWidth: 640 }}>
 				<Stack spacing={3}>
-					<IngredientFormActions
-						canSaveAll={canSaveAll}
+					<FormActions
+						canSave={canSaveAll}
 						onCancel={props.onCancel}
 						onDelete={props.mode === "edit" ? handleDelete : undefined}
-						onDiscardAll={handleDiscardAll}
-						onSaveAll={() => void handleSaveAll()}
+						onDiscard={handleDiscardAll}
+						onSave={() => void handleSaveAll()}
 						isSubmitting={isSubmitting}
 						errorMessage={
 							saveAllError ??
@@ -661,7 +661,9 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 							customUnitTransitionError ??
 							activeMutation.error?.message
 						}
-						unsavedCount={unsavedCount}
+						hasUnsavedChanges={unsavedCount > 0}
+						saveLabel="Save all"
+						unsavedLabel={`${unsavedCount} unsaved change${unsavedCount === 1 ? "" : "s"}`}
 					/>
 
 					<IngredientBaseForm

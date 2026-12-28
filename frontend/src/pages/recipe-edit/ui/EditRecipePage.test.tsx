@@ -1,0 +1,412 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
+import type { RecipeDto } from "home-api";
+import {
+	createRecipe,
+	deleteRecipe,
+	listIngredients,
+	updateRecipe,
+} from "home-api";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { EditRecipePage } from "@/pages/recipe-edit/ui/EditRecipePage.tsx";
+import {
+	customUnitFactory,
+	ingredientFactory,
+	ingredientVariantFactory,
+	recipeFactory,
+	recipeIngredientFactory,
+} from "@/shared/testing";
+
+vi.mock("home-api", async () => {
+	const actual = await vi.importActual<typeof import("home-api")>("home-api");
+	return {
+		...actual,
+		createRecipe: vi.fn(),
+		deleteRecipe: vi.fn(),
+		listIngredients: vi.fn(),
+		updateRecipe: vi.fn(),
+	};
+});
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+const responseContext = {
+	request: new Request("http://localhost"),
+	response: new Response(),
+};
+
+const flour = recipeIngredientFactory.build({
+	amount: 100,
+	unit: "GRAM",
+	ingredient: { name: "Flour" },
+});
+const milk = recipeIngredientFactory.build({
+	amount: 200,
+	unit: "MILLILITER",
+	ingredient: { name: "Milk" },
+});
+const recipe = recipeFactory.build({
+	name: "Pancakes",
+	portions: 2,
+	recipeIngredients: [flour, milk],
+	recipeInstructions: [{ instruction: "Mix" }, { instruction: "Fry" }],
+});
+
+const renderEditPage = (recipeDto: RecipeDto = recipe) => {
+	const onDeleted = vi.fn();
+	const page = (dto: RecipeDto) => (
+		<QueryClientProvider client={queryClient}>
+			<EditRecipePage
+				mode="edit"
+				recipeDto={dto}
+				onCancel={vi.fn()}
+				onDeleted={onDeleted}
+			/>
+		</QueryClientProvider>
+	);
+	const queryClient = new QueryClient();
+	const view = render(page(recipeDto));
+	return {
+		onDeleted,
+		rerenderRecipe: (dto: RecipeDto) => view.rerender(page(dto)),
+	};
+};
+
+const renderCreatePage = () => {
+	const onCreated = vi.fn();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<EditRecipePage mode="create" onCancel={vi.fn()} onCreated={onCreated} />
+		</QueryClientProvider>,
+	);
+	return { onCreated };
+};
+
+const button = (name: string) =>
+	screen.getByRole<HTMLButtonElement>("button", { name });
+const click = (name: string) => fireEvent.click(button(name));
+const values = (label: string) =>
+	screen.queryAllByLabelText<HTMLInputElement>(label).map(({ value }) => value);
+const type = (element: HTMLElement, value: string) =>
+	fireEvent.change(element, { target: { value } });
+
+describe("EditRecipePage", () => {
+	test("prefills the form without unsaved changes", () => {
+		// when
+		renderEditPage();
+
+		// then
+		expect(values("Name")).toEqual(["Pancakes"]);
+		expect(values("Portions")).toEqual(["2"]);
+		expect(values("Ingredient")).toEqual(["Flour", "Milk"]);
+		expect(values("Amount")).toEqual(["100", "200"]);
+		expect(values("Instruction")).toEqual(["Mix", "Fry"]);
+		expect(button("Save").disabled).toBe(true);
+	});
+
+	test("saves reordered, removed and added rows", async () => {
+		// given
+		const updatedRecipe = {
+			...recipe,
+			recipeIngredients: [milk, flour],
+			recipeInstructions: [{ instruction: "Fry" }, { instruction: "Serve" }],
+		};
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: updatedRecipe,
+			error: undefined,
+		});
+		renderEditPage();
+
+		// when
+		click("Move ingredient 1 down");
+		click("Remove step 1");
+		click("Add step");
+		type(screen.getAllByLabelText("Instruction")[1], "Serve");
+
+		// then
+		expect(values("Ingredient")).toEqual(["Milk", "Flour"]);
+		expect(values("Amount")).toEqual(["200", "100"]);
+
+		// when
+		click("Save");
+
+		// then
+		await waitFor(() =>
+			expect(screen.queryByText("Unsaved changes")).toBeNull(),
+		);
+		expect(updateRecipe).toHaveBeenCalledExactlyOnceWith({
+			path: { recipeId: recipe.id },
+			body: {
+				name: "Pancakes",
+				portions: 2,
+				recipeIngredients: [
+					{
+						amount: 200,
+						unit: "MILLILITER",
+						ingredientVariantId: milk.ingredientVariantId,
+					},
+					{
+						amount: 100,
+						unit: "GRAM",
+						ingredientVariantId: flour.ingredientVariantId,
+					},
+				],
+				recipeInstructions: [{ instruction: "Fry" }, { instruction: "Serve" }],
+			},
+		});
+		expect(values("Instruction")).toEqual(["Fry", "Serve"]);
+	});
+
+	test("has no unsaved changes after moving a row back", () => {
+		// given
+		renderEditPage();
+
+		// when
+		click("Move step 1 down");
+		expect(button("Save").disabled).toBe(false);
+		click("Move step 2 up");
+
+		// then
+		expect(button("Save").disabled).toBe(true);
+	});
+
+	test("blocks saving while a row is incomplete", () => {
+		// given
+		renderEditPage();
+
+		// when
+		click("Add ingredient");
+
+		// then
+		expect(button("Save").disabled).toBe(true);
+		expect(screen.queryByText("Ingredient is required")).toBeNull();
+
+		// when
+		fireEvent.blur(screen.getAllByLabelText("Ingredient")[2]);
+
+		// then
+		expect(screen.getByText("Ingredient is required")).toBeTruthy();
+
+		// when
+		click("Remove ingredient 3");
+		type(screen.getByLabelText("Name"), "Crepes");
+
+		// then
+		expect(button("Save").disabled).toBe(false);
+	});
+
+	test("removes the validation error together with its row", () => {
+		// given
+		renderEditPage();
+		type(screen.getAllByLabelText("Amount")[0], "0");
+		expect(screen.getByText("Must be a number greater than 0")).toBeTruthy();
+
+		// when
+		click("Move ingredient 1 down");
+		click("Remove ingredient 2");
+
+		// then
+		expect(screen.queryByText("Must be a number greater than 0")).toBeNull();
+		expect(button("Save").disabled).toBe(false);
+	});
+
+	test("discards all changes", () => {
+		// given
+		renderEditPage();
+		type(screen.getByLabelText("Name"), "Crepes");
+		click("Move ingredient 1 down");
+		click("Remove step 1");
+
+		// when
+		click("Reset");
+
+		// then
+		expect(values("Name")).toEqual(["Pancakes"]);
+		expect(values("Ingredient")).toEqual(["Flour", "Milk"]);
+		expect(values("Instruction")).toEqual(["Mix", "Fry"]);
+		expect(button("Save").disabled).toBe(true);
+	});
+
+	test("keeps unsaved changes when the recipe is refetched", () => {
+		// given
+		const { rerenderRecipe } = renderEditPage();
+		type(screen.getByLabelText("Name"), "Crepes");
+
+		// when
+		rerenderRecipe({ ...recipe, name: "Waffles" });
+
+		// then
+		expect(values("Name")).toEqual(["Crepes"]);
+	});
+
+	test("resets the variant and unit when the ingredient changes", async () => {
+		// given
+		const customUnit = customUnitFactory.build({ name: "Slice" });
+		const bread = recipeIngredientFactory.build({
+			amount: 3,
+			customUnitId: customUnit.id,
+			ingredient: { name: "Bread", customUnits: [customUnit] },
+		});
+		const defaultVariant = ingredientVariantFactory.build({
+			defaultVariant: true,
+			description: "Salted",
+			unit: "GRAM",
+		});
+		const butter = ingredientFactory.build({
+			name: "Butter",
+			ingredientVariants: [ingredientVariantFactory.build(), defaultVariant],
+		});
+		const withoutVariants = ingredientFactory.build({
+			name: "Buttermilk",
+			ingredientVariants: [],
+		});
+		vi.mocked(listIngredients).mockResolvedValue({
+			...responseContext,
+			data: [butter, withoutVariants],
+			error: undefined,
+		});
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: recipe,
+			error: undefined,
+		});
+		renderEditPage(recipeFactory.build({ recipeIngredients: [bread] }));
+		expect(screen.getByText("Slice")).toBeTruthy();
+
+		// when
+		// Without the focus, the Autocomplete resets its input.
+		screen.getByLabelText("Ingredient").focus();
+		type(screen.getByLabelText("Ingredient"), "Butter");
+		await waitFor(() =>
+			expect(listIngredients).toHaveBeenCalledWith(
+				expect.objectContaining({
+					query: expect.objectContaining({ search: "Butter" }),
+				}),
+			),
+		);
+		const listbox = await screen.findByRole("listbox");
+		const option = await within(listbox).findByRole("option", {
+			name: "Butter",
+		});
+
+		// then
+		expect(
+			within(listbox)
+				.getByRole("option", { name: "Buttermilk" })
+				.getAttribute("aria-disabled"),
+		).toBe("true");
+
+		// when
+		fireEvent.click(option);
+
+		// then
+		expect(values("Ingredient")).toEqual(["Butter"]);
+		expect(screen.getByText("Salted")).toBeTruthy();
+		expect(screen.queryByText("Slice")).toBeNull();
+
+		// when
+		click("Save");
+
+		// then
+		await waitFor(() => expect(updateRecipe).toHaveBeenCalledOnce());
+		expect(
+			vi.mocked(updateRecipe).mock.calls[0][0].body.recipeIngredients,
+		).toStrictEqual([
+			{ amount: 3, unit: "GRAM", ingredientVariantId: defaultVariant.id },
+		]);
+	});
+
+	test("shows a save error and keeps the changes", async () => {
+		// given
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: undefined,
+			error: { message: "The request conflicts with existing data." },
+		});
+		renderEditPage();
+		type(screen.getByLabelText("Name"), "Waffles");
+
+		// when
+		click("Save");
+
+		// then
+		expect(
+			await screen.findByText("The request conflicts with existing data."),
+		).toBeTruthy();
+		expect(values("Name")).toEqual(["Waffles"]);
+		expect(button("Save").disabled).toBe(false);
+	});
+
+	test("adds rows to empty lists", () => {
+		// given
+		renderCreatePage();
+
+		// when
+		click("Add ingredient");
+		click("Add ingredient");
+		click("Add step");
+
+		// then
+		expect(values("Ingredient")).toEqual(["", ""]);
+		expect(values("Instruction")).toEqual([""]);
+	});
+
+	test("creates a recipe", async () => {
+		// given
+		vi.mocked(createRecipe).mockResolvedValue({
+			...responseContext,
+			data: recipe,
+			error: undefined,
+		});
+		const { onCreated } = renderCreatePage();
+		expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+
+		// when
+		type(screen.getByLabelText("Name"), "Pancakes");
+		click("Save");
+
+		// then
+		await waitFor(() => expect(onCreated).toHaveBeenCalledWith(recipe));
+		expect(createRecipe).toHaveBeenCalledWith({
+			body: {
+				name: "Pancakes",
+				portions: 1,
+				recipeIngredients: [],
+				recipeInstructions: [],
+			},
+		});
+	});
+
+	test("deletes the recipe after confirmation", async () => {
+		// given
+		vi.mocked(deleteRecipe).mockResolvedValue({
+			...responseContext,
+			data: undefined,
+			error: undefined,
+		});
+		const { onDeleted } = renderEditPage();
+
+		// when
+		click("Delete");
+		const dialog = screen.getByRole("dialog");
+		expect(deleteRecipe).not.toHaveBeenCalled();
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+		// then
+		await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+		expect(deleteRecipe).toHaveBeenCalledWith({
+			path: { recipeId: recipe.id },
+		});
+	});
+});

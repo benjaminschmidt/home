@@ -5,8 +5,8 @@ import type {
 	IngredientDto,
 } from "home-api";
 import { updateCustomUnit } from "home-api";
-import { getMutationResponseData } from "@/entities/ingredients/api/mutationResponse.ts";
 import { sortCustomUnits } from "@/entities/ingredients/lib/sortCustomUnits.ts";
+import { getMutationResponseData } from "@/shared/api";
 
 type UpdateCustomUnitVariables = {
 	ingredientId: string;

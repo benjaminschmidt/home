@@ -5,8 +5,8 @@ import type {
 	IngredientVariantWriteRequest,
 } from "home-api";
 import { updateIngredientVariant } from "home-api";
-import { getMutationResponseData } from "@/entities/ingredients/api/mutationResponse.ts";
 import { sortIngredientVariants } from "@/entities/ingredients/lib/sortVariants.ts";
+import { getMutationResponseData } from "@/shared/api";
 
 type UpdateIngredientVariantVariables = {
 	ingredientId: string;

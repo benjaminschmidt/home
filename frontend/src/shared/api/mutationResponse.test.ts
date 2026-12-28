@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
 	getMutationResponseData,
 	throwIfMutationResponseError,
-} from "@/entities/ingredients/api/mutationResponse.ts";
+} from "@/shared/api/mutationResponse.ts";
 
 describe("mutation response helpers", () => {
 	test("returns successful mutation data", () => {

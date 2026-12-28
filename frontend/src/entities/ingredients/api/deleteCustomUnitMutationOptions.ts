@@ -1,7 +1,7 @@
 import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
 import type { IngredientDto } from "home-api";
 import { deleteCustomUnit } from "home-api";
-import { throwIfMutationResponseError } from "@/entities/ingredients/api/mutationResponse.ts";
+import { throwIfMutationResponseError } from "@/shared/api";
 
 type DeleteCustomUnitVariables = {
 	ingredientId: string;

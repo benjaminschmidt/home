@@ -9,6 +9,7 @@ type TextFieldProps = {
 	handleChange: (value: string) => void;
 	inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
 	label: string;
+	multiline?: boolean;
 	value: string;
 };
 
@@ -20,11 +21,13 @@ const TextField = ({
 	handleChange,
 	inputMode,
 	label,
+	multiline = false,
 	value,
 }: TextFieldProps) => (
 	<MuiTextField
 		disabled={disabled}
 		label={label}
+		multiline={multiline}
 		type="text"
 		slotProps={{ htmlInput: { inputMode }, input: { endAdornment } }}
 		value={value}

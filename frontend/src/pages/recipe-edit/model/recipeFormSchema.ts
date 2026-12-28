@@ -1,0 +1,65 @@
+import type { IngredientDto } from "home-api";
+import { z } from "zod";
+
+const NO_SELECTION = "";
+
+const portionsSchema = z.string().transform((draftPortions, context) => {
+	const portions = Number(draftPortions.trim());
+	if (!Number.isSafeInteger(portions) || portions <= 0) {
+		context.addIssue({
+			code: "custom",
+			message: "Portions must be a whole number greater than 0",
+		});
+		return z.NEVER;
+	}
+
+	return portions;
+});
+
+const amountSchema = z.string().transform((draftAmount, context) => {
+	const amount = Number(draftAmount.trim());
+	if (!Number.isFinite(amount) || amount <= 0) {
+		context.addIssue({
+			code: "custom",
+			message: "Must be a number greater than 0",
+		});
+		return z.NEVER;
+	}
+
+	return amount;
+});
+
+const recipeIngredientSchema = z.object({
+	key: z.string(),
+	ingredient: z
+		.custom<IngredientDto>()
+		.nullable()
+		.refine((ingredient) => ingredient !== null, "Ingredient is required"),
+	variantId: z.string().min(1, "Variant is required"),
+	amount: amountSchema,
+	unit: z.string().min(1, "Unit is required"),
+});
+
+const recipeInstructionSchema = z.object({
+	key: z.string(),
+	instruction: z.string().trim().min(1, "Instruction is required"),
+});
+
+const recipeFormSchema = z.object({
+	name: z.string().trim().min(1, "Name is required"),
+	portions: portionsSchema,
+	recipeIngredients: z.array(recipeIngredientSchema),
+	recipeInstructions: z.array(recipeInstructionSchema),
+});
+
+type RecipeFormValues = z.input<typeof recipeFormSchema>;
+type RecipeIngredientFormValues = RecipeFormValues["recipeIngredients"][number];
+type RecipeInstructionFormValues =
+	RecipeFormValues["recipeInstructions"][number];
+
+export type {
+	RecipeFormValues,
+	RecipeIngredientFormValues,
+	RecipeInstructionFormValues,
+};
+export { NO_SELECTION, recipeFormSchema };

@@ -11,27 +11,31 @@ import {
 	SaveButton,
 } from "@/shared/ui/button";
 
-type IngredientFormActionsProps = {
-	canSaveAll: boolean;
+type FormActionsProps = {
+	canSave: boolean;
 	errorMessage?: string;
 	isSubmitting?: boolean;
 	onCancel: () => void;
 	onDelete?: () => void;
-	onDiscardAll: () => void;
-	onSaveAll: () => void;
-	unsavedCount: number;
+	onDiscard: () => void;
+	onSave: () => void;
+	hasUnsavedChanges: boolean;
+	saveLabel?: string;
+	unsavedLabel?: string;
 };
 
-const IngredientFormActions = ({
-	canSaveAll,
+const FormActions = ({
+	canSave,
 	errorMessage,
 	isSubmitting = false,
 	onCancel,
 	onDelete,
-	onDiscardAll,
-	onSaveAll,
-	unsavedCount,
-}: IngredientFormActionsProps) => (
+	onDiscard,
+	onSave,
+	hasUnsavedChanges,
+	saveLabel = "Save",
+	unsavedLabel = "Unsaved changes",
+}: FormActionsProps) => (
 	<Card
 		component="section"
 		aria-label="Form actions"
@@ -39,7 +43,8 @@ const IngredientFormActions = ({
 		sx={{
 			position: "sticky",
 			top: { xs: 56, sm: 64 },
-			zIndex: 1,
+			// Above the floating input labels, which have a z-index of 1.
+			zIndex: 2,
 			bgcolor: "grey.900",
 			boxShadow: 6,
 			overflow: "hidden",
@@ -69,13 +74,12 @@ const IngredientFormActions = ({
 				>
 					<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 						<ResetButton
-							onClick={onDiscardAll}
-							disabled={unsavedCount === 0 || isSubmitting}
+							onClick={onDiscard}
+							disabled={!hasUnsavedChanges || isSubmitting}
 						/>
-						{unsavedCount > 0 && (
+						{hasUnsavedChanges && (
 							<Typography variant="body2" color="text.secondary">
-								{unsavedCount} unsaved change
-								{unsavedCount === 1 ? "" : "s"}
+								{unsavedLabel}
 							</Typography>
 						)}
 					</Stack>
@@ -89,9 +93,9 @@ const IngredientFormActions = ({
 						)}
 						<SaveButton
 							type="button"
-							label="Save all"
-							onClick={onSaveAll}
-							disabled={!canSaveAll || isSubmitting}
+							label={saveLabel}
+							onClick={onSave}
+							disabled={!canSave || isSubmitting}
 						/>
 						<CancelButton onClick={onCancel} disabled={isSubmitting} />
 					</Stack>
@@ -101,5 +105,5 @@ const IngredientFormActions = ({
 	</Card>
 );
 
-export type { IngredientFormActionsProps };
-export { IngredientFormActions };
+export type { FormActionsProps };
+export { FormActions };
