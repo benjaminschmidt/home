@@ -1,7 +1,7 @@
-import List from "@mui/material/List";
 import type { IngredientDto } from "home-api";
 import type { RefObject } from "react";
 import { IngredientListItem } from "@/pages/ingredient-list/ui/IngredientListItem.tsx";
+import { CardGrid } from "@/shared/ui/list";
 
 type IngredientListProps = {
 	ingredients: IngredientDto[];
@@ -10,25 +10,11 @@ type IngredientListProps = {
 
 const IngredientList = ({ ingredients, sentinelRef }: IngredientListProps) => {
 	return (
-		<>
-			<List
-				sx={{
-					display: "grid",
-					gridTemplateColumns:
-						"repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
-					gap: 2,
-					minWidth: 0,
-				}}
-			>
-				{ingredients.map((ingredient: IngredientDto, index: number) => (
-					<IngredientListItem
-						key={ingredient.id ?? index}
-						ingredient={ingredient}
-					/>
-				))}
-			</List>
-			{sentinelRef && <div ref={sentinelRef} />}
-		</>
+		<CardGrid sentinelRef={sentinelRef}>
+			{ingredients.map((ingredient) => (
+				<IngredientListItem key={ingredient.id} ingredient={ingredient} />
+			))}
+		</CardGrid>
 	);
 };
 

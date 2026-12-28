@@ -16,6 +16,7 @@ const CardHeader = ({
 	return (
 		<MuiCardHeader
 			action={action}
+			slotProps={{ content: { sx: { minWidth: 0 } } }}
 			title={
 				<Typography
 					variant={forceCompact ? "body1" : "h5"}

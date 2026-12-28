@@ -2,7 +2,8 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { createIngredientsQueryOptions } from "@/entities/ingredients";
-import { IngredientListPage, useInfiniteScroll } from "@/pages/ingredient-list";
+import { IngredientListPage } from "@/pages/ingredient-list";
+import { useInfiniteScroll } from "@/shared/lib/useInfiniteScroll.ts";
 import { QueryErrorState } from "@/shared/ui/QueryErrorState.tsx";
 
 const IngredientsPage = () => {

@@ -54,4 +54,20 @@ describe("ingredient details", () => {
 			{ label: "Sugar", value: "0 g" },
 		]);
 	});
+
+	it("marks only known values of incomplete fields as lower bounds", () => {
+		// when
+		const details = getIngredientNutritionDetailArray(
+			{ calories: 250, protein: 10 },
+			new Set(["calories", "fat"]),
+		);
+
+		// then
+		expect(details.slice(0, 4)).toEqual([
+			{ label: "Calories", value: "≥ 250 kcal" },
+			{ label: "Protein", value: "10 g" },
+			{ label: "Carbs", value: "—" },
+			{ label: "Fat", value: "—" },
+		]);
+	});
 });

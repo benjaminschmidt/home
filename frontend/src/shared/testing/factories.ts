@@ -5,6 +5,8 @@ import type {
 	GenericUnitDto,
 	IngredientDto,
 	IngredientVariantDto,
+	RecipeDto,
+	RecipeIngredientDto,
 } from "home-api";
 
 const GENERIC_UNITS: GenericUnitDto[] = [
@@ -45,4 +47,24 @@ export const ingredientFactory = Factory.define<IngredientDto>(() => ({
 		defaultVariant: true,
 	}),
 	customUnits: [],
+}));
+
+export const recipeIngredientFactory = Factory.define<RecipeIngredientDto>(
+	({ params }) => {
+		const ingredient = ingredientFactory.build(params.ingredient);
+
+		return {
+			amount: faker.number.int({ min: 1, max: 500 }),
+			ingredientVariantId: ingredient.ingredientVariants[0]?.id,
+			ingredient,
+		};
+	},
+);
+
+export const recipeFactory = Factory.define<RecipeDto>(() => ({
+	id: faker.string.uuid(),
+	name: faker.food.dish(),
+	portions: faker.number.int({ min: 1, max: 8 }),
+	recipeIngredients: [],
+	recipeInstructions: [],
 }));

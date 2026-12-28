@@ -1,3 +1,4 @@
+import type { NutrientField } from "@/entities/ingredients/lib/customIngredient.ts";
 import { formatUnit } from "@/entities/ingredients/lib/formatUnit.ts";
 
 type IngredientNutrition = {
@@ -44,15 +45,28 @@ const getIngredientServingDetail = (ingredient?: IngredientNutrition) => {
 
 const getIngredientNutritionDetailArray = (
 	ingredient?: IngredientNutrition,
+	incompleteFields?: ReadonlySet<NutrientField>,
 ) => {
+	const getNutrientDetail = (
+		label: string,
+		field: NutrientField,
+		unit: string,
+	) => {
+		const detail = getIngredientDetail(label, ingredient?.[field], unit);
+		const isLowerBound =
+			ingredient?.[field] != null && incompleteFields?.has(field);
+
+		return isLowerBound ? { label, value: `≥ ${detail.value}` } : detail;
+	};
+
 	return [
-		getIngredientDetail("Calories", ingredient?.calories, "kcal"),
-		getIngredientDetail("Protein", ingredient?.protein, "g"),
-		getIngredientDetail("Carbs", ingredient?.carbohydrate, "g"),
-		getIngredientDetail("Fat", ingredient?.fat, "g"),
-		getIngredientDetail("Saturated fat", ingredient?.saturatedFat, "g"),
-		getIngredientDetail("Sodium", ingredient?.sodium, "g"),
-		getIngredientDetail("Sugar", ingredient?.sugar, "g"),
+		getNutrientDetail("Calories", "calories", "kcal"),
+		getNutrientDetail("Protein", "protein", "g"),
+		getNutrientDetail("Carbs", "carbohydrate", "g"),
+		getNutrientDetail("Fat", "fat", "g"),
+		getNutrientDetail("Saturated fat", "saturatedFat", "g"),
+		getNutrientDetail("Sodium", "sodium", "g"),
+		getNutrientDetail("Sugar", "sugar", "g"),
 	];
 };
 

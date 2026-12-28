@@ -16,6 +16,8 @@ const nutrientFields = [
 	"sugar",
 ] as const;
 
+type NutrientField = (typeof nutrientFields)[number];
+
 const recalculateValue = (
 	conversionFactor: number,
 	defaultServingSize: number,
@@ -158,4 +160,5 @@ const getCustomIngredient = (
 	);
 };
 
-export { getCustomIngredient, getIngredientConversionContext };
+export type { NutrientField };
+export { getCustomIngredient, getIngredientConversionContext, nutrientFields };

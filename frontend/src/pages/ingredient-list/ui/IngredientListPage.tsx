@@ -1,12 +1,7 @@
-import AddIcon from "@mui/icons-material/Add";
-import Box from "@mui/material/Box";
-import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
 import type { IngredientDto } from "home-api";
 import type { RefObject } from "react";
 import { IngredientList } from "@/pages/ingredient-list/ui/IngredientList.tsx";
-import { RouterIconButton } from "@/shared/ui/router";
-import { SearchField } from "@/shared/ui/SearchField.tsx";
+import { SearchableListPage } from "@/shared/ui/list";
 
 type IngredientListPageProps = {
 	ingredients: IngredientDto[];
@@ -22,33 +17,14 @@ const IngredientListPage = ({
 	sentinelRef,
 }: IngredientListPageProps) => {
 	return (
-		<Stack spacing={2}>
-			<Box
-				sx={{
-					bgcolor: "background.default",
-					pb: 1,
-					position: "sticky",
-					pt: 1,
-					top: { xs: 56, sm: 64 },
-					zIndex: 1,
-				}}
-			>
-				<Stack
-					direction="row"
-					spacing={1}
-					sx={{ alignItems: "center", maxWidth: { sm: 480 }, mx: "auto" }}
-				>
-					<SearchField search={search} onSearchChange={onSearchChange} />
-					<Tooltip title="Add ingredient">
-						<RouterIconButton to="/ingredients/add" aria-label="Add ingredient">
-							<AddIcon />
-						</RouterIconButton>
-					</Tooltip>
-				</Stack>
-			</Box>
-
+		<SearchableListPage
+			search={search}
+			onSearchChange={onSearchChange}
+			addTo="/ingredients/add"
+			addLabel="Add ingredient"
+		>
 			<IngredientList ingredients={ingredients} sentinelRef={sentinelRef} />
-		</Stack>
+		</SearchableListPage>
 	);
 };
 
