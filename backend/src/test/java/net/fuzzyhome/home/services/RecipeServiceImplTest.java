@@ -47,6 +47,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RecipeServiceImplTest {
+    private static final Sort FAVORITES_FIRST = Sort.by(Sort.Order.desc("favorite"), Sort.Order.asc("name"));
 
     @InjectMocks
     private RecipeServiceImpl recipeServiceImpl;
@@ -76,7 +77,7 @@ class RecipeServiceImplTest {
         // given
         final var recipes = Instancio.ofList(Recipe.class).size(2).create();
         final var recipeDtos = Instancio.ofList(RecipeDto.class).size(2).create();
-        when(recipeRepository.findAll(PageRequest.of(1, 2, Sort.by("name")))).thenReturn(new PageImpl<>(recipes));
+        when(recipeRepository.findAll(PageRequest.of(1, 2, FAVORITES_FIRST))).thenReturn(new PageImpl<>(recipes));
         when(recipeMapper.mapRecipeToDto(recipes.get(0))).thenReturn(recipeDtos.get(0));
         when(recipeMapper.mapRecipeToDto(recipes.get(1))).thenReturn(recipeDtos.get(1));
 
@@ -92,7 +93,7 @@ class RecipeServiceImplTest {
         // given
         final var recipe = Instancio.of(Recipe.class).create();
         final var recipeDto = Instancio.of(RecipeDto.class).create();
-        when(recipeRepository.findByNameContainingIgnoreCase("cake", PageRequest.of(0, 10, Sort.by("name"))))
+        when(recipeRepository.findByNameContainingIgnoreCase("cake", PageRequest.of(0, 10, FAVORITES_FIRST)))
             .thenReturn(new PageImpl<>(List.of(recipe)));
         when(recipeMapper.mapRecipeToDto(recipe)).thenReturn(recipeDto);
 

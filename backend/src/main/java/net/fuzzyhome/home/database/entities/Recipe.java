@@ -47,6 +47,10 @@ public class Recipe {
     @NonNull
     private Integer portions;
 
+    @Column(nullable = false)
+    @NonNull
+    private Boolean favorite;
+
     @BatchSize(size = 100)
     @Nullable
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY, mappedBy = "recipe", orphanRemoval = true)

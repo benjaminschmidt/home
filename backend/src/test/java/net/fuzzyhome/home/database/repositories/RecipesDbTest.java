@@ -81,6 +81,7 @@ class RecipesDbTest {
         // then
         assertThat(result.getName()).isEqualTo("Cake");
         assertThat(result.getPortions()).isEqualTo(4);
+        assertThat(result.getFavorite()).isTrue();
         assertThat(result.getRecipeIngredients())
             .extracting(
                 RecipeIngredient::getSortOrder,
@@ -280,6 +281,7 @@ class RecipesDbTest {
         final var recipe = Recipe.builder()
             .name("Cake")
             .portions(4)
+            .favorite(true)
             .recipeIngredients(ingredients)
             .recipeInstructions(instructions)
             .build();

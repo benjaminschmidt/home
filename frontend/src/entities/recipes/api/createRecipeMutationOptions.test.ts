@@ -17,6 +17,7 @@ afterEach(() => {
 const recipeWriteRequest: RecipeWriteRequest = {
 	name: "Soup",
 	portions: 2,
+	favorite: false,
 	recipeIngredients: [],
 	recipeInstructions: [],
 };

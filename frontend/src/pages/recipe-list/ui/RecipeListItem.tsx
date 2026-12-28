@@ -1,3 +1,4 @@
+import StarIcon from "@mui/icons-material/Star";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import ListItem from "@mui/material/ListItem";
@@ -22,7 +23,19 @@ const RecipeListItem = ({ recipe }: RecipeListItemProps) => {
 				sx={{ height: "100%", display: "flex", flexDirection: "column" }}
 			>
 				<RouterCardActionArea to="/recipes/$id" params={{ id: recipe.id }}>
-					<CardHeader title={recipe.name} forceCompact />
+					<CardHeader
+						title={recipe.name}
+						forceCompact
+						action={
+							recipe.favorite && (
+								<StarIcon
+									color="primary"
+									fontSize="small"
+									titleAccess="Favorite"
+								/>
+							)
+						}
+					/>
 
 					<CardContent sx={{ pt: 1, pb: 1.5, flexGrow: 1 }}>
 						<CompactDescriptionList>

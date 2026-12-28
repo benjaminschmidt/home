@@ -53,7 +53,8 @@ public class RecipeServiceImpl implements RecipeService {
         @NonNull final Integer size,
         @Nullable final String search
     ) {
-        final var pageRequest = PageRequest.of(page, size, Sort.by("name"));
+        final var sort = Sort.by(Sort.Order.desc("favorite"), Sort.Order.asc("name"));
+        final var pageRequest = PageRequest.of(page, size, sort);
         return Optional.ofNullable(StringUtils.trimToNull(search))
             .map(s -> recipeRepository.findByNameContainingIgnoreCase(s, pageRequest))
             .orElseGet(() -> recipeRepository.findAll(pageRequest))

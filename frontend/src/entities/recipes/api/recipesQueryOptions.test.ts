@@ -23,6 +23,7 @@ describe("createRecipesQueryOptions", () => {
 				id: "recipe-id",
 				name: "Pancakes",
 				portions: 1,
+				favorite: false,
 				recipeIngredients: [],
 				recipeInstructions: [],
 			},

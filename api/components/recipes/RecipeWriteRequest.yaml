@@ -5,7 +5,7 @@ description: >-
   instructions. The order of both lists is preserved. An update replaces the
   existing lists.
 required: [
-  "name", "portions", "recipeIngredients", "recipeInstructions"
+  "name", "portions", "favorite", "recipeIngredients", "recipeInstructions"
 ]
 properties:
   name:
@@ -14,6 +14,8 @@ properties:
   portions:
     type: integer
     minimum: 1
+  favorite:
+    type: boolean
   recipeIngredients:
     type: array
     items:

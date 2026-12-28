@@ -65,6 +65,7 @@ export const recipeFactory = Factory.define<RecipeDto>(() => ({
 	id: faker.string.uuid(),
 	name: faker.food.dish(),
 	portions: faker.number.int({ min: 1, max: 8 }),
+	favorite: false,
 	recipeIngredients: [],
 	recipeInstructions: [],
 }));

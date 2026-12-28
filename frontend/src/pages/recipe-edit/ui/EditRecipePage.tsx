@@ -1,7 +1,9 @@
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
 import { useSelector } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RecipeDto } from "home-api";
@@ -164,6 +166,21 @@ const EditRecipePageContent = (props: EditRecipePageProps) => {
 										handleBlur={field.handleBlur}
 										handleChange={field.handleChange}
 										errorMessage={field.state.meta.errors[0]?.message}
+									/>
+								)}
+							</form.AppField>
+							<form.AppField name="favorite">
+								{(field) => (
+									<FormControlLabel
+										disabled={isSubmitting}
+										label="Favorite"
+										control={
+											<Switch
+												checked={field.state.value}
+												onBlur={field.handleBlur}
+												onChange={(_, checked) => field.handleChange(checked)}
+											/>
+										}
 									/>
 								)}
 							</form.AppField>

@@ -31,6 +31,7 @@ const createRecipeFormDefaultValues = (
 ): RecipeFormValues => ({
 	name: recipe?.name ?? "",
 	portions: String(recipe?.portions ?? 1),
+	favorite: recipe?.favorite ?? false,
 	recipeIngredients: (recipe?.recipeIngredients ?? []).map(
 		(recipeIngredient, index) => ({
 			key: `saved-${index}`,
@@ -115,6 +116,7 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 	return {
 		name: parsedValue.name,
 		portions: parsedValue.portions,
+		favorite: parsedValue.favorite,
 		recipeIngredients: parsedValue.recipeIngredients.map(
 			({ amount, unit, variantId }) => ({
 				amount,

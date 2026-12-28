@@ -102,6 +102,7 @@ class RecipesApiITest {
         assertThat(fetched).isEqualTo(created);
         assertThat(fetched.getName()).isEqualTo("Pancakes");
         assertThat(fetched.getPortions()).isEqualTo(4);
+        assertThat(fetched.getFavorite()).isFalse();
         assertThat(fetched.getRecipeIngredients())
             .extracting(
                 RecipeIngredientDto::getAmount,
@@ -174,9 +175,10 @@ class RecipesApiITest {
     @ParameterizedTest
     @SneakyThrows
     @ValueSource(strings = {
-        "{\"portions\": 1, \"recipeIngredients\": [], \"recipeInstructions\": []}",
-        "{\"name\": \"Cake\", \"portions\": 0, \"recipeIngredients\": [], \"recipeInstructions\": []}",
-        "{\"name\": \"Cake\", \"portions\": 1, \"recipeIngredients\": [], \"recipeInstructions\": [{}]}"
+        "{\"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 0, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 1, \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": [{}]}"
     })
     void createRecipeRejectsInvalidBody(final String body) {
         mockMvc.perform(post("/recipes").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -209,6 +211,7 @@ class RecipesApiITest {
             "Fry", "Mix"
         );
         request.setPortions(2);
+        request.setFavorite(true);
 
         // when
         final var updated = update(created.getId(), request);
@@ -218,6 +221,7 @@ class RecipesApiITest {
         assertThat(fetched).isEqualTo(updated);
         assertThat(fetched.getName()).isEqualTo("Waffles");
         assertThat(fetched.getPortions()).isEqualTo(2);
+        assertThat(fetched.getFavorite()).isTrue();
         assertThat(fetched.getRecipeIngredients()).extracting(RecipeIngredientDto::getAmount)
             .containsExactly(300.0, 200.0, 1.0);
         assertThat(instructions(fetched)).containsExactly("Fry", "Mix");
@@ -290,6 +294,25 @@ class RecipesApiITest {
             .containsExactly("Apple cake", "Carrot CAKE");
         assertThat(list("1", "2", "cake")).extracting(RecipeDto::getName)
             .containsExactly("Cheesecake");
+    }
+
+    @Test
+    void listRecipesStartsWithFavorites() {
+        // given
+        Stream.of("Apple cake", "Bread", "Carrot cake").forEach(name -> create(recipeRequest(name, List.of())));
+        Stream.of("Waffles", "Cheesecake").forEach(name -> {
+            final var request = recipeRequest(name, List.of());
+            request.setFavorite(true);
+            create(request);
+        });
+
+        // when / then
+        assertThat(list("0", "3", "")).extracting(RecipeDto::getName)
+            .containsExactly("Cheesecake", "Waffles", "Apple cake");
+        assertThat(list("1", "3", "")).extracting(RecipeDto::getName)
+            .containsExactly("Bread", "Carrot cake");
+        assertThat(list("0", "10", "cake")).extracting(RecipeDto::getName)
+            .containsExactly("Cheesecake", "Apple cake", "Carrot cake");
     }
 
     @Test
@@ -395,6 +418,7 @@ class RecipesApiITest {
         return RecipeWriteRequest.builder()
             .name(name)
             .portions(4)
+            .favorite(false)
             .recipeIngredients(ingredients)
             .recipeInstructions(Stream.of(instructions)
                 .map(instruction -> RecipeInstructionWriteRequest.builder().instruction(instruction).build())

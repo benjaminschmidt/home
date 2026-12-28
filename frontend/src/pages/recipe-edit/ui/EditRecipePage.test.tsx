@@ -150,6 +150,7 @@ describe("EditRecipePage", () => {
 			body: {
 				name: "Pancakes",
 				portions: 2,
+				favorite: false,
 				recipeIngredients: [
 					{
 						amount: 200,
@@ -166,6 +167,34 @@ describe("EditRecipePage", () => {
 			},
 		});
 		expect(values("Instruction")).toEqual(["Fry", "Serve"]);
+	});
+
+	test("saves a changed favorite", async () => {
+		// given
+		const favoriteRecipe = { ...recipe, favorite: true };
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: recipe,
+			error: undefined,
+		});
+		renderEditPage(favoriteRecipe);
+		const favorite = screen.getByLabelText<HTMLInputElement>("Favorite");
+		expect(favorite.checked).toBe(true);
+		expect(button("Save").disabled).toBe(true);
+
+		// when
+		fireEvent.click(favorite);
+		click("Save");
+
+		// then
+		await waitFor(() =>
+			expect(screen.queryByText("Unsaved changes")).toBeNull(),
+		);
+		expect(updateRecipe).toHaveBeenCalledExactlyOnceWith({
+			path: { recipeId: recipe.id },
+			body: expect.objectContaining({ favorite: false }),
+		});
+		expect(favorite.checked).toBe(false);
 	});
 
 	test("has no unsaved changes after moving a row back", () => {
@@ -382,6 +411,7 @@ describe("EditRecipePage", () => {
 			body: {
 				name: "Pancakes",
 				portions: 1,
+				favorite: false,
 				recipeIngredients: [],
 				recipeInstructions: [],
 			},

@@ -48,6 +48,7 @@ const recipeInstructionSchema = z.object({
 const recipeFormSchema = z.object({
 	name: z.string().trim().min(1, "Name is required"),
 	portions: portionsSchema,
+	favorite: z.boolean(),
 	recipeIngredients: z.array(recipeIngredientSchema),
 	recipeInstructions: z.array(recipeInstructionSchema),
 });

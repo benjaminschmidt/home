@@ -28,6 +28,7 @@ describe("toRecipeWriteRequest", () => {
 		const recipe = recipeFactory.build({
 			name: " Soup ",
 			portions: 4,
+			favorite: true,
 			recipeIngredients: [first, second],
 			recipeInstructions: [{ instruction: " Chop " }, { instruction: "Boil" }],
 		});
@@ -39,6 +40,7 @@ describe("toRecipeWriteRequest", () => {
 		expect(request).toStrictEqual({
 			name: "Soup",
 			portions: 4,
+			favorite: true,
 			recipeIngredients: [
 				{
 					amount: 1.5,

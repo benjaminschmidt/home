@@ -21,7 +21,7 @@ get:
         type: string
   responses:
     '200':
-      description: A list of recipes sorted by name
+      description: A list of recipes sorted with favorites first, then by name
       content:
         application/json:
           schema:
