@@ -1,0 +1,144 @@
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, test } from "vitest";
+import { RecipeDetail } from "@/pages/recipe-display/ui/RecipeDetail.tsx";
+import {
+	ingredientFactory,
+	ingredientVariantFactory,
+	recipeFactory,
+	recipeIngredientFactory,
+} from "@/shared/testing";
+
+afterEach(cleanup);
+
+const renderWithRouter = async (ui: ReactNode) => {
+	const router = createRouter({
+		routeTree: createRootRoute({ component: () => ui }),
+		history: createMemoryHistory(),
+	});
+	const result = render(<RouterProvider router={router} />);
+	await act(() => router.load());
+	return result;
+};
+
+const flourVariant = ingredientVariantFactory.build({
+	description: "Whole grain",
+	servingSize: 100,
+	unit: "GRAM",
+	calories: 300,
+});
+const flour = ingredientFactory.build({
+	name: "Flour",
+	ingredientVariants: [flourVariant],
+});
+const recipe = recipeFactory.build({
+	name: "Pancakes",
+	portions: 4,
+	recipeIngredients: [
+		recipeIngredientFactory.build({
+			amount: 200,
+			unit: "GRAM",
+			ingredientVariantId: flourVariant.id,
+			ingredient: flour,
+		}),
+		recipeIngredientFactory.build({
+			amount: 3,
+			customUnitId: "unknown-id",
+			ingredient: ingredientFactory.build({ name: "Milk" }),
+		}),
+	],
+	recipeInstructions: [
+		{ instruction: "Mix everything." },
+		{ instruction: "Fry the batter." },
+	],
+});
+
+const getListItems = () =>
+	screen.getAllByRole("listitem").map((item) => item.textContent);
+
+const getLinkUrl = (name: RegExp) =>
+	new URL(screen.getByRole<HTMLAnchorElement>("link", { name }).href);
+
+describe("RecipeDetail", () => {
+	test("renders ingredients, instructions and nutrition in order", async () => {
+		// when
+		const { container } = await renderWithRouter(
+			<RecipeDetail recipe={recipe} />,
+		);
+
+		// then
+		expect(container.textContent).toContain("Pancakes");
+		expect(
+			screen
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent),
+		).toEqual(["Ingredients", "Instructions", "Nutrition per portion"]);
+		expect(getListItems()).toEqual([
+			"200 gFlourWhole grain",
+			expect.stringMatching(/^3Milk/),
+			"Mix everything.",
+			"Fry the batter.",
+		]);
+		expect(screen.getByLabelText("Portions")).toHaveProperty("value", "4");
+		expect(container.textContent).toContain("Calories≥ 150 kcal");
+	});
+
+	test("scales the amounts but not the nutrition per portion", async () => {
+		// when
+		const { container } = await renderWithRouter(
+			<RecipeDetail recipe={recipe} rawPortions={6} />,
+		);
+
+		// then
+		expect(screen.getByLabelText("Portions")).toHaveProperty("value", "6");
+		expect(container.textContent).toContain("300 gFlour");
+		expect(container.textContent).toContain("Calories≥ 150 kcal");
+	});
+
+	test("links to the ingredient with the scaled serving", async () => {
+		// when
+		await renderWithRouter(<RecipeDetail recipe={recipe} rawPortions={6} />);
+
+		// then
+		const url = getLinkUrl(/Flour/);
+		expect(url.pathname).toBe(`/ingredients/${flour.id}`);
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			variantId: flourVariant.id,
+			servingSize: "300",
+			unit: "GRAM",
+		});
+	});
+
+	test("links without a serving when the unit is unknown", async () => {
+		// when
+		await renderWithRouter(<RecipeDetail recipe={recipe} />);
+
+		// then
+		expect([...getLinkUrl(/Milk/).searchParams.keys()]).toEqual(["variantId"]);
+	});
+
+	test("renders an edit link to the recipe's edit route", async () => {
+		// when
+		await renderWithRouter(<RecipeDetail recipe={recipe} />);
+
+		// then
+		expect(getLinkUrl(/Edit recipe/).pathname).toBe(
+			`/recipes/${recipe.id}/edit`,
+		);
+	});
+
+	test("renders empty states", async () => {
+		// when
+		await renderWithRouter(<RecipeDetail recipe={recipeFactory.build()} />);
+
+		// then
+		expect(screen.getByText("No ingredients yet.")).toBeTruthy();
+		expect(screen.getByText("No instructions yet.")).toBeTruthy();
+	});
+});

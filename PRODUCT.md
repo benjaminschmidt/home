@@ -26,7 +26,7 @@ The app is self-hosted and used by a household for cooking and nutrition-related
 
 - Current product focus: recipes and nutrition.
 - The existing application includes ingredient search, nutrition details, serving and unit conversions, ingredient variants, and ingredient create/edit/delete workflows.
-- Recipes can be browsed and searched with nutrition per portion. Recipe detail, create, and edit pages are under construction.
+- Recipes can be browsed and searched with nutrition per portion. A recipe can be viewed with its ingredients, instructions, and nutrition per portion, and its ingredient amounts scaled to a different number of portions. Recipe create and edit pages are under construction.
 - The product may expand to other home-organization tasks and additional users later; the future scope is intentionally undecided.
 - The app is self-hosted.
 - The product should remain in English for now.
@@ -34,7 +34,7 @@ The app is self-hosted and used by a household for cooking and nutrition-related
 ## Evidence on Hand
 
 - The repository contains the current web application, API contract, backend persistence, and frontend implementation.
-- The frontend currently provides an Ingredients area and a recipe overview.
+- The frontend currently provides an Ingredients area, a recipe overview, and a recipe detail page.
 - No external testimonials, benchmarks, or other product evidence were provided.
 
 ## Product Principles

@@ -1,9 +1,11 @@
 import MuiTextField from "@mui/material/TextField";
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 
 type TextFieldProps = {
 	disabled?: boolean;
+	endAdornment?: ReactNode;
 	errorMessage?: string;
+	handleBlur?: () => void;
 	handleChange: (value: string) => void;
 	inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
 	label: string;
@@ -12,7 +14,9 @@ type TextFieldProps = {
 
 const TextField = ({
 	disabled = false,
+	endAdornment,
 	errorMessage,
+	handleBlur,
 	handleChange,
 	inputMode,
 	label,
@@ -22,9 +26,10 @@ const TextField = ({
 		disabled={disabled}
 		label={label}
 		type="text"
-		slotProps={{ htmlInput: { inputMode } }}
+		slotProps={{ htmlInput: { inputMode }, input: { endAdornment } }}
 		value={value}
 		onChange={(event) => handleChange(event.target.value)}
+		onBlur={handleBlur}
 		error={errorMessage !== undefined}
 		helperText={errorMessage}
 		fullWidth

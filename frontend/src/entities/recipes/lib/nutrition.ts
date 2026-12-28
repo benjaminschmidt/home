@@ -4,6 +4,7 @@ import {
 	type NutrientField,
 	nutrientFields,
 } from "@/entities/ingredients/@x/recipes.ts";
+import { getRecipeIngredientUnit } from "@/entities/recipes/lib/recipeIngredient.ts";
 
 type Nutrition = Partial<Record<NutrientField, number>>;
 
@@ -13,13 +14,10 @@ type RecipeNutrition = {
 	incompleteFields: ReadonlySet<NutrientField>;
 };
 
-const getUnit = ({ unit, customUnitId, ingredient }: RecipeIngredientDto) =>
-	unit ?? ingredient.customUnits.find(({ id }) => id === customUnitId)?.name;
-
 const getRecipeIngredientNutrition = (
 	recipeIngredient: RecipeIngredientDto,
 ): Nutrition => {
-	const unit = getUnit(recipeIngredient);
+	const unit = getRecipeIngredientUnit(recipeIngredient);
 	if (unit === undefined) return {};
 
 	const errorContext: string[] = [];

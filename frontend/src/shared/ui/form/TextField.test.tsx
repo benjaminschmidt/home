@@ -41,6 +41,40 @@ describe("TextField", () => {
 		expect(handleChange).toHaveBeenCalledWith("Bread");
 	});
 
+	test("calls handleBlur when the field loses focus", () => {
+		// given
+		const handleBlur = vi.fn();
+		render(
+			<TextField
+				label="Name"
+				value="Flour"
+				handleChange={vi.fn()}
+				handleBlur={handleBlur}
+			/>,
+		);
+
+		// when
+		fireEvent.blur(screen.getByLabelText("Name"));
+
+		// then
+		expect(handleBlur).toHaveBeenCalledOnce();
+	});
+
+	test("renders the end adornment", () => {
+		// when
+		render(
+			<TextField
+				label="Name"
+				value="Flour"
+				handleChange={vi.fn()}
+				endAdornment={<button type="button">Clear</button>}
+			/>,
+		);
+
+		// then
+		expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+	});
+
 	test("renders the validation error message", () => {
 		// when
 		render(
