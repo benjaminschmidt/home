@@ -162,7 +162,7 @@ The base MUI shape radius is 12px. Cards use the base radius with a 1px divider 
 ### Chips
 
 - **Style:** MUI dark-scheme chip styling with a compact, rounded silhouette.
-- **State:** Used for simple status communication, such as the current under-construction placeholder; do not turn chips into decorative badges.
+- **State:** Used for simple status communication; do not turn chips into decorative badges.
 
 ### Cards / Containers
 

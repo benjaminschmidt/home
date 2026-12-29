@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Construction } from "@/pages/construction";
 
 const Route = createFileRoute("/")({
-	component: Construction,
+	beforeLoad: () => {
+		throw Route.redirect({ to: "/recipes", replace: true });
+	},
 });
 
 export { Route };
