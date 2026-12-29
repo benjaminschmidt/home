@@ -34,6 +34,7 @@ describe("RecipeListItem", () => {
 		const recipe = recipeFactory.build({
 			name: "Pancakes",
 			portions: 4,
+			labels: ["Breakfast"],
 			recipeIngredients: [
 				buildRecipeIngredient(300, 10),
 				buildRecipeIngredient(undefined, 2),
@@ -46,6 +47,7 @@ describe("RecipeListItem", () => {
 		// then
 		expect(container.textContent).toContain("Pancakes");
 		expect(container.textContent).toContain("Portions4");
+		expect(container.textContent).toContain("Breakfast");
 		expect(container.textContent).toContain("Calories≥ 150 kcal");
 		expect(container.textContent).toContain("Protein6 g");
 		expect(container.textContent).toContain("Sugar—");

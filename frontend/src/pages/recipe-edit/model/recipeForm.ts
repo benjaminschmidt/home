@@ -34,6 +34,7 @@ const createRecipeFormDefaultValues = (
 	name: recipe?.name ?? "",
 	portions: String(recipe?.portions ?? 1),
 	favorite: recipe?.favorite ?? false,
+	labels: recipe?.labels ?? [],
 	recipeIngredients: (recipe?.recipeIngredients ?? []).map(
 		(recipeIngredient, index) => {
 			const line = getRecipeLine(recipeIngredient);
@@ -138,6 +139,7 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 		name: parsedValue.name,
 		portions: parsedValue.portions,
 		favorite: parsedValue.favorite,
+		labels: parsedValue.labels,
 		recipeIngredients: parsedValue.recipeIngredients.map((row) => {
 			if (row.type === "subRecipe")
 				return { amount: row.amount, subRecipeId: row.subRecipe.id };

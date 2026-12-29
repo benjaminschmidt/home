@@ -16,6 +16,7 @@ const createRecipeMutationOptions = (
 	onSuccess: (recipeDto) => {
 		queryClient.setQueryData(["recipe", recipeDto.id], recipeDto);
 		void queryClient.invalidateQueries({ queryKey: ["recipes"] });
+		void queryClient.invalidateQueries({ queryKey: ["labels"] });
 	},
 });
 

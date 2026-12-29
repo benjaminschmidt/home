@@ -12,10 +12,11 @@ import {
 	createRecipe,
 	deleteRecipe,
 	listIngredients,
+	listLabels,
 	listRecipes,
 	updateRecipe,
 } from "home-api";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { EditRecipePage } from "@/pages/recipe-edit/ui/EditRecipePage.tsx";
 import {
 	customUnitFactory,
@@ -33,6 +34,7 @@ vi.mock("home-api", async () => {
 		createRecipe: vi.fn(),
 		deleteRecipe: vi.fn(),
 		listIngredients: vi.fn(),
+		listLabels: vi.fn(),
 		listRecipes: vi.fn(),
 		updateRecipe: vi.fn(),
 	};
@@ -48,6 +50,14 @@ const responseContext = {
 	response: new Response(),
 };
 
+beforeEach(() => {
+	vi.mocked(listLabels).mockResolvedValue({
+		...responseContext,
+		data: ["Quick", "Vegan"],
+		error: undefined,
+	});
+});
+
 const flour = recipeIngredientFactory.build({
 	amount: 100,
 	unit: "GRAM",
@@ -61,6 +71,7 @@ const milk = recipeIngredientFactory.build({
 const recipe = recipeFactory.build({
 	name: "Pancakes",
 	portions: 2,
+	labels: ["Breakfast"],
 	recipeIngredients: [flour, milk],
 	recipeInstructions: [{ instruction: "Mix" }, { instruction: "Fry" }],
 });
@@ -154,6 +165,7 @@ describe("EditRecipePage", () => {
 				name: "Pancakes",
 				portions: 2,
 				favorite: false,
+				labels: ["Breakfast"],
 				recipeIngredients: [
 					{
 						amount: 200,
@@ -198,6 +210,36 @@ describe("EditRecipePage", () => {
 			body: expect.objectContaining({ favorite: false }),
 		});
 		expect(favorite.checked).toBe(false);
+	});
+
+	test("saves suggested, new and unconfirmed labels", async () => {
+		// given
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: recipe,
+			error: undefined,
+		});
+		renderEditPage();
+		const input = screen.getByRole("combobox", { name: "Labels" });
+
+		// when
+		input.focus();
+		fireEvent.mouseDown(input);
+		fireEvent.click(await screen.findByRole("option", { name: "Vegan" }));
+		type(input, " Sweet ");
+		fireEvent.keyDown(input, { key: "Enter" });
+		type(input, "quick");
+		fireEvent.blur(input);
+		click("Save");
+
+		// then
+		await waitFor(() => expect(updateRecipe).toHaveBeenCalledOnce());
+		expect(vi.mocked(updateRecipe).mock.calls[0][0].body.labels).toEqual([
+			"Breakfast",
+			"Vegan",
+			"Sweet",
+			"Quick",
+		]);
 	});
 
 	test("has no unsaved changes after moving a row back", () => {
@@ -511,6 +553,7 @@ describe("EditRecipePage", () => {
 				name: "Pancakes",
 				portions: 1,
 				favorite: false,
+				labels: [],
 				recipeIngredients: [],
 				recipeInstructions: [],
 			},

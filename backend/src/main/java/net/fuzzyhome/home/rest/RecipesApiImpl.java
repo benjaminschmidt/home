@@ -24,10 +24,11 @@ public class RecipesApiImpl implements RecipesApi {
     public ResponseEntity<@NonNull List<RecipeDto>> listRecipes(
         @NonNull final Integer page,
         @NonNull final Integer size,
-        @Nullable final String search
+        @Nullable final String search,
+        @Nullable final String label
     ) {
         return ResponseEntity.status(HttpStatus.OK)
-            .body(recipeService.getAllRecipes(page, size, search));
+            .body(recipeService.getAllRecipes(page, size, search, label));
     }
 
     @NonNull

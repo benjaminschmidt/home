@@ -1,0 +1,18 @@
+get:
+  summary: List all labels
+  operationId: listLabels
+  responses:
+    '200':
+      description: The names of all labels that are used by recipes, sorted ignoring case
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: string
+    '500':
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '../components/errors/ErrorDto.yaml'

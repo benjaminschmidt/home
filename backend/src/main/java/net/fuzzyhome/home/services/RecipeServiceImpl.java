@@ -15,11 +15,13 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
+import net.fuzzyhome.home.database.entities.Label;
 import net.fuzzyhome.home.database.entities.Recipe;
 import net.fuzzyhome.home.database.entities.RecipeIngredient;
 import net.fuzzyhome.home.database.entities.RecipeInstruction;
 import net.fuzzyhome.home.database.repositories.CustomUnitRepository;
 import net.fuzzyhome.home.database.repositories.IngredientVariantRepository;
+import net.fuzzyhome.home.database.repositories.LabelRepository;
 import net.fuzzyhome.home.database.repositories.RecipeRepository;
 import net.fuzzyhome.home.services.errors.BadRequestException;
 import net.fuzzyhome.home.services.errors.NotFoundException;
@@ -44,6 +46,7 @@ public class RecipeServiceImpl implements RecipeService {
 
     private final CustomUnitRepository customUnitRepository;
     private final IngredientVariantRepository ingredientVariantRepository;
+    private final LabelRepository labelRepository;
     private final RecipeIngredientMapper recipeIngredientMapper;
     private final RecipeInstructionMapper recipeInstructionMapper;
     private final RecipeMapper recipeMapper;
@@ -54,13 +57,20 @@ public class RecipeServiceImpl implements RecipeService {
     public List<RecipeDto> getAllRecipes(
         @NonNull final Integer page,
         @NonNull final Integer size,
-        @Nullable final String search
+        @Nullable final String search,
+        @Nullable final String label
     ) {
         final var sort = Sort.by(Sort.Order.desc("favorite"), Sort.Order.asc("name"));
         final var pageRequest = PageRequest.of(page, size, sort);
-        return Optional.ofNullable(StringUtils.trimToNull(search))
-            .map(s -> recipeRepository.findByNameContainingIgnoreCase(s, pageRequest))
-            .orElseGet(() -> recipeRepository.findAll(pageRequest))
+        // An empty search matches all names.
+        final var trimmedSearch = StringUtils.trimToEmpty(search);
+        return Optional.ofNullable(StringUtils.trimToNull(label))
+            .map(l -> recipeRepository.findByNameContainingIgnoreCaseAndLabelsNameIgnoreCase(
+                trimmedSearch,
+                l,
+                pageRequest
+            ))
+            .orElseGet(() -> recipeRepository.findByNameContainingIgnoreCase(trimmedSearch, pageRequest))
             .stream()
             .map(recipeMapper::mapRecipeToDto)
             .toList();
@@ -72,6 +82,7 @@ public class RecipeServiceImpl implements RecipeService {
         final var recipe = recipeMapper.mapWriteRequestToRecipe(recipeWriteRequest);
         replaceIngredients(recipe, recipeWriteRequest.getRecipeIngredients());
         replaceInstructions(recipe, recipeWriteRequest.getRecipeInstructions());
+        replaceLabels(recipe, recipeWriteRequest.getLabels());
         return recipeMapper.mapRecipeToDto(recipeRepository.save(recipe));
     }
 
@@ -90,7 +101,10 @@ public class RecipeServiceImpl implements RecipeService {
         final var recipe = recipeMapper.updateRecipeFromWriteRequest(findRecipe(recipeId), recipeWriteRequest);
         replaceIngredients(recipe, recipeWriteRequest.getRecipeIngredients());
         replaceInstructions(recipe, recipeWriteRequest.getRecipeInstructions());
-        return recipeMapper.mapRecipeToDto(recipeRepository.save(recipe));
+        replaceLabels(recipe, recipeWriteRequest.getLabels());
+        final var savedRecipe = recipeRepository.save(recipe);
+        labelRepository.deleteUnused();
+        return recipeMapper.mapRecipeToDto(savedRecipe);
     }
 
     @Override
@@ -103,6 +117,7 @@ public class RecipeServiceImpl implements RecipeService {
             ));
         }
         recipeRepository.deleteById(recipeId);
+        labelRepository.deleteUnused();
     }
 
     @NonNull
@@ -156,6 +171,30 @@ public class RecipeServiceImpl implements RecipeService {
         final var instructions = Objects.requireNonNull(recipe.getRecipeInstructions());
         instructions.clear();
         instructions.addAll(newInstructions);
+    }
+
+    private void replaceLabels(@NonNull final Recipe recipe, @NonNull final List<String> names) {
+        final var newLabels = new HashSet<Label>();
+        for (final var name : names) {
+            newLabels.add(findOrCreateLabel(name));
+        }
+
+        final var labels = Objects.requireNonNull(recipe.getLabels());
+        labels.clear();
+        labels.addAll(newLabels);
+    }
+
+    /**
+     * New labels are saved immediately, so that they have an id and are found if the name is repeated.
+     */
+    @NonNull
+    private Label findOrCreateLabel(@NonNull final String name) {
+        final var trimmedName = StringUtils.trimToNull(name);
+        if (trimmedName == null) {
+            throw new BadRequestException("The name of a label must not be blank.");
+        }
+        return labelRepository.findByNameIgnoreCase(trimmedName)
+            .orElseGet(() -> labelRepository.save(Label.builder().name(trimmedName).build()));
     }
 
     @NonNull

@@ -3,17 +3,23 @@ import { listRecipes } from "home-api";
 
 const RECIPES_PAGE_SIZE = 10;
 
-const createRecipesQueryOptions = (search?: string) => {
+type RecipesFilter = {
+	search?: string;
+	label?: string;
+};
+
+const createRecipesQueryOptions = ({ search, label }: RecipesFilter = {}) => {
 	const trimmedSearch = search?.trim() || undefined;
 
 	return infiniteQueryOptions({
-		queryKey: ["recipes", { search: trimmedSearch }],
+		queryKey: ["recipes", { search: trimmedSearch, label }],
 		queryFn: async ({ pageParam }) => {
 			const response = await listRecipes({
 				query: {
 					page: pageParam,
 					size: RECIPES_PAGE_SIZE,
 					search: trimmedSearch,
+					label,
 				},
 				throwOnError: true,
 			});

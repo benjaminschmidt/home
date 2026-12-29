@@ -12,6 +12,7 @@ import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.Ingredient;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
 import net.fuzzyhome.home.database.repositories.IngredientRepository;
+import net.fuzzyhome.home.database.repositories.LabelRepository;
 import net.fuzzyhome.home.database.repositories.RecipeRepository;
 import org.hibernate.SessionFactory;
 import org.jspecify.annotations.NonNull;
@@ -63,6 +64,9 @@ class RecipesApiITest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
+    private LabelRepository labelRepository;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -86,6 +90,7 @@ class RecipesApiITest {
     void cleanUp() {
         jdbcTemplate.update("DELETE FROM recipe_ingredient WHERE sub_recipe_id IS NOT NULL");
         recipeRepository.deleteAll();
+        labelRepository.deleteAll();
         ingredientRepository.deleteAll();
     }
 
@@ -177,10 +182,11 @@ class RecipesApiITest {
     @ParameterizedTest
     @SneakyThrows
     @ValueSource(strings = {
-        "{\"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}",
-        "{\"name\": \"Cake\", \"portions\": 0, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}",
-        "{\"name\": \"Cake\", \"portions\": 1, \"recipeIngredients\": [], \"recipeInstructions\": []}",
-        "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": [{}]}"
+        "{\"portions\": 1, \"favorite\": false, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 0, \"favorite\": false, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 1, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": [{}]}",
+        "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}"
     })
     void createRecipeRejectsInvalidBody(final String body) {
         mockMvc.perform(post("/recipes").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -415,6 +421,70 @@ class RecipesApiITest {
     }
 
     @Test
+    void labelsAreReusedIgnoringCase() {
+        // when
+        final var pancakes = create(labeledRequest("Pancakes", "Vegetarian", " Quick ", "quick"));
+        final var waffles = create(labeledRequest("Waffles", "QUICK"));
+
+        // then
+        assertThat(pancakes.getLabels()).containsExactly("Quick", "Vegetarian");
+        assertThat(fetch(pancakes.getId())).isEqualTo(pancakes);
+        assertThat(waffles.getLabels()).containsExactly("Quick");
+        assertThat(listLabels()).containsExactly("Quick", "Vegetarian");
+    }
+
+    @ParameterizedTest
+    @SneakyThrows
+    @ValueSource(strings = {"", "  ", "This name is longer than the limit of 50 characters"})
+    void createRecipeRejectsInvalidLabel(final String label) {
+        performCreate(labeledRequest("Pancakes", "Quick", label)).andExpect(status().isBadRequest());
+
+        assertThat(recipeRepository.count()).isZero();
+        assertThat(listLabels()).isEmpty();
+    }
+
+    @SneakyThrows
+    @Test
+    void unusedLabelsAreDeleted() {
+        // given
+        final var pancakes = create(labeledRequest("Pancakes", "Quick", "Breakfast", "Sweet"));
+        final var waffles = create(labeledRequest("Waffles", "Sweet"));
+
+        // when
+        final var updated = update(pancakes.getId(), labeledRequest("Pancakes", "Quick", "Vegan"));
+
+        // then
+        assertThat(updated.getLabels()).containsExactly("Quick", "Vegan");
+        assertThat(fetch(pancakes.getId())).isEqualTo(updated);
+        assertThat(listLabels()).containsExactly("Quick", "Sweet", "Vegan");
+
+        // when
+        mockMvc.perform(delete("/recipes/{recipeId}", waffles.getId())).andExpect(status().isNoContent());
+
+        // then
+        assertThat(listLabels()).containsExactly("Quick", "Vegan");
+    }
+
+    @Test
+    void listRecipesCanBeFilteredByLabel() {
+        // given
+        create(labeledRequest("Apple cake", "Sweet", "Vegan"));
+        create(labeledRequest("Carrot cake", "Sweet"));
+        create(labeledRequest("Waffles", "Sweet"));
+        create(labeledRequest("Fish cake", "Quick"));
+
+        // when / then
+        assertThat(list("0", "10", "", "sweet")).extracting(RecipeDto::getName)
+            .containsExactly("Apple cake", "Carrot cake", "Waffles");
+        assertThat(list("1", "2", "", "Sweet")).extracting(RecipeDto::getName)
+            .containsExactly("Waffles");
+        assertThat(list("0", "10", "cake", "Sweet")).extracting(RecipeDto::getName)
+            .containsExactly("Apple cake", "Carrot cake");
+        assertThat(list("0", "10", "", "Sweet").getFirst().getLabels()).containsExactly("Sweet", "Vegan");
+        assertThat(list("0", "10", "", "Swe")).isEmpty();
+    }
+
+    @Test
     void listRecipesNeedsConstantNumberOfQueries() {
         // given
         createRecipeWithOwnIngredients(0);
@@ -451,14 +521,16 @@ class RecipesApiITest {
     }
 
     private void createRecipeWithOwnIngredients(final int number) {
-        create(recipeRequest(
+        final var request = recipeRequest(
             "Recipe " + number,
             List.of(
                 withUnit(createIngredient("First " + number), 1.0),
                 withCustomUnit(createIngredient("Second " + number), 1.0)
             ),
             "Mix"
-        ));
+        );
+        request.setLabels(List.of("Label " + number));
+        create(request);
     }
 
     private long countQueriesOfList(final int expectedRecipes) {
@@ -550,11 +622,29 @@ class RecipesApiITest {
             .name(name)
             .portions(4)
             .favorite(false)
+            .labels(List.of())
             .recipeIngredients(ingredients)
             .recipeInstructions(Stream.of(instructions)
                 .map(instruction -> RecipeInstructionWriteRequest.builder().instruction(instruction).build())
                 .toList())
             .build();
+    }
+
+    @NonNull
+    private RecipeWriteRequest labeledRequest(@NonNull final String name, @NonNull final String... labels) {
+        final var request = recipeRequest(name, List.of());
+        request.setLabels(List.of(labels));
+        return request;
+    }
+
+    @SneakyThrows
+    private List<String> listLabels() {
+        final var result = mockMvc.perform(get("/labels")).andExpect(status().isOk()).andReturn();
+        return objectMapper.readValue(
+            result.getResponse().getContentAsString(),
+            new TypeReference<>() {
+            }
+        );
     }
 
     @NonNull
@@ -596,16 +686,26 @@ class RecipesApiITest {
         return objectMapper.readValue(resultActions.andReturn().getResponse().getContentAsString(), RecipeDto.class);
     }
 
-    @SneakyThrows
     private List<RecipeDto> list(
         @NonNull final String page,
         @NonNull final String size,
         @NonNull final String search
     ) {
+        return list(page, size, search, "");
+    }
+
+    @SneakyThrows
+    private List<RecipeDto> list(
+        @NonNull final String page,
+        @NonNull final String size,
+        @NonNull final String search,
+        @NonNull final String label
+    ) {
         final var result = mockMvc.perform(get("/recipes")
                 .queryParam("page", page)
                 .queryParam("size", size)
-                .queryParam("search", search))
+                .queryParam("search", search)
+                .queryParam("label", label))
             .andExpect(status().isOk())
             .andReturn();
         return objectMapper.readValue(

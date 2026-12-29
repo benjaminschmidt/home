@@ -12,7 +12,8 @@ public interface RecipeService {
     List<RecipeDto> getAllRecipes(
         @NonNull final Integer page,
         @NonNull final Integer size,
-        @Nullable final String search
+        @Nullable final String search,
+        @Nullable final String label
     );
 
     @NonNull

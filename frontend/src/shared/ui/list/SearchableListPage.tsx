@@ -12,6 +12,8 @@ type SearchableListPageProps = {
 	onSearchChange: (search: string) => void;
 	addTo: LinkProps["to"];
 	addLabel: string;
+	/** Shown below the search field. */
+	filters?: ReactNode;
 	children: ReactNode;
 };
 
@@ -20,6 +22,7 @@ const SearchableListPage = ({
 	onSearchChange,
 	addTo,
 	addLabel,
+	filters,
 	children,
 }: SearchableListPageProps) => {
 	return (
@@ -46,6 +49,7 @@ const SearchableListPage = ({
 						</RouterIconButton>
 					</Tooltip>
 				</Stack>
+				{filters}
 			</Box>
 
 			{children}

@@ -7,12 +7,16 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -51,6 +55,16 @@ public class Recipe {
     @Column(nullable = false)
     @NonNull
     private Boolean favorite;
+
+    @BatchSize(size = 100)
+    @JoinTable(
+        name = "recipe_label",
+        joinColumns = @JoinColumn(name = "recipe_id"),
+        inverseJoinColumns = @JoinColumn(name = "label_id")
+    )
+    @ManyToMany(fetch = FetchType.LAZY)
+    @Nullable
+    private Set<Label> labels;
 
     @BatchSize(size = 100)
     @Nullable

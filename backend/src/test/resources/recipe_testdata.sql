@@ -1,6 +1,6 @@
 -- Requires the data from ingredient_testdata.sql.
 -- Clear existing data (optional, use with caution)
--- TRUNCATE TABLE recipe_instruction, recipe_ingredient, recipe CASCADE;
+-- TRUNCATE TABLE recipe_label, label, recipe_instruction, recipe_ingredient, recipe CASCADE;
 
 BEGIN;
 
@@ -196,5 +196,32 @@ FROM (VALUES
           ('Grandma''s Slow-Simmered Sunday Chicken with Garlic, Tomatoes, Black Beans and Brown Rice', 5, 'Stir in the beans, simmer for another 10 minutes and serve with the rice.')
      ) AS step (recipe, step_number, instruction)
          LEFT JOIN recipe r ON r.name = step.recipe;
+
+INSERT INTO label (id, name)
+VALUES (gen_random_uuid(), 'Breakfast'),
+       (gen_random_uuid(), 'Quick'),
+       (gen_random_uuid(), 'Vegan'),
+       (gen_random_uuid(), 'Vegetarian'),
+       (gen_random_uuid(), 'High Protein');
+
+INSERT INTO recipe_label (recipe_id, label_id)
+SELECT r.id, l.id
+FROM (VALUES
+          ('Pancakes', 'Breakfast'),
+          ('Pancakes', 'Vegetarian'),
+          ('Overnight Oats', 'Breakfast'),
+          ('Overnight Oats', 'Quick'),
+          ('Overnight Oats', 'Vegetarian'),
+          ('Red Lentil Curry', 'Vegan'),
+          ('Baked Salmon with Quinoa', 'High Protein'),
+          ('Chicken and Broccoli Rice Bowl', 'High Protein'),
+          ('Black Bean Quinoa Salad', 'Vegan'),
+          ('Avocado Egg Bowl', 'Breakfast'),
+          ('Avocado Egg Bowl', 'Quick'),
+          ('Banana Yogurt Smoothie', 'Quick'),
+          ('Guacamole', 'Vegan')
+     ) AS assignment (recipe, label)
+         LEFT JOIN recipe r ON r.name = assignment.recipe
+         LEFT JOIN label l ON l.name = assignment.label;
 
 COMMIT;

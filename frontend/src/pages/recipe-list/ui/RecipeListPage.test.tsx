@@ -35,6 +35,8 @@ describe("RecipeListPage", () => {
 				recipes={recipes}
 				search="chicken"
 				onSearchChange={vi.fn()}
+				labels={["Quick"]}
+				onLabelChange={vi.fn()}
 			/>,
 		);
 
@@ -44,6 +46,7 @@ describe("RecipeListPage", () => {
 		);
 		expect(screen.getByText("Chicken Curry")).toBeDefined();
 		expect(screen.getByText("Pancakes")).toBeDefined();
+		expect(screen.getByRole("button", { name: "Quick" })).toBeDefined();
 		expect(screen.getByLabelText("Add recipe")).toBeDefined();
 	});
 
@@ -52,7 +55,13 @@ describe("RecipeListPage", () => {
 		vi.useFakeTimers();
 		const onSearchChange = vi.fn();
 		render(
-			<RecipeListPage recipes={[]} search="" onSearchChange={onSearchChange} />,
+			<RecipeListPage
+				recipes={[]}
+				search=""
+				onSearchChange={onSearchChange}
+				labels={[]}
+				onLabelChange={vi.fn()}
+			/>,
 		);
 
 		// when

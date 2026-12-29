@@ -25,7 +25,7 @@ const RecipePicker = ({
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const { data, isError, isFetching } = useInfiniteQuery({
-		...createRecipesQueryOptions(search),
+		...createRecipesQueryOptions({ search }),
 		enabled: open,
 	});
 	// Only the first page is offered, further recipes are found by searching.

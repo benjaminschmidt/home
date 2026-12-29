@@ -7,7 +7,10 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { RecipeDto } from "home-api";
 import type { ReactNode } from "react";
-import { getRecipeNutritionDetailArray } from "@/entities/recipes";
+import {
+	getRecipeNutritionDetailArray,
+	RecipeLabels,
+} from "@/entities/recipes";
 import { PortionsField } from "@/pages/recipe-display/ui/PortionsField.tsx";
 import { RecipeIngredientList } from "@/pages/recipe-display/ui/RecipeIngredientList.tsx";
 import { RecipeInstructionList } from "@/pages/recipe-display/ui/RecipeInstructionList.tsx";
@@ -63,6 +66,12 @@ const RecipeDetail = ({
 						</RouterIconButton>
 					}
 				/>
+
+				{recipe.labels.length > 0 && (
+					<CardContent sx={{ pt: 2, pb: 0, px: { xs: 2, sm: 2.5 } }}>
+						<RecipeLabels labels={recipe.labels} />
+					</CardContent>
+				)}
 
 				<Section title="Ingredients">
 					<Stack spacing={1.5}>

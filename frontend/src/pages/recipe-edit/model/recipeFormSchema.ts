@@ -2,6 +2,7 @@ import type { IngredientDto, SubRecipeDto } from "home-api";
 import { z } from "zod";
 
 const NO_SELECTION = "";
+const MAX_LABEL_LENGTH = 50;
 
 const portionsSchema = z.string().transform((draftPortions, context) => {
 	const portions = Number(draftPortions.trim());
@@ -68,6 +69,7 @@ const recipeFormSchema = z.object({
 	name: z.string().trim().min(1, "Name is required"),
 	portions: portionsSchema,
 	favorite: z.boolean(),
+	labels: z.array(z.string().trim().min(1).max(MAX_LABEL_LENGTH)),
 	recipeIngredients: z.array(recipeIngredientSchema),
 	recipeInstructions: z.array(recipeInstructionSchema),
 });
@@ -85,4 +87,4 @@ export type {
 	RecipeInstructionFormValues,
 	SubRecipeRowFormValues,
 };
-export { NO_SELECTION, recipeFormSchema };
+export { MAX_LABEL_LENGTH, NO_SELECTION, recipeFormSchema };

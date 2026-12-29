@@ -26,7 +26,7 @@ The app is self-hosted and used by a household for cooking and nutrition-related
 
 - Current product focus: recipes and nutrition.
 - The existing application includes ingredient search, nutrition details, serving and unit conversions, ingredient variants, and ingredient create/edit/delete workflows.
-- Recipes can be browsed and searched with nutrition per portion. A recipe can be viewed with its ingredients, instructions, and nutrition per portion, and its ingredient amounts scaled to a different number of portions. Recipes can be created, edited, and deleted, including reordering their ingredients and instructions. A recipe can use other recipes as ingredients, measured in portions, which count towards its nutrition.
+- Recipes can be browsed and searched with nutrition per portion. A recipe can be viewed with its ingredients, instructions, and nutrition per portion, and its ingredient amounts scaled to a different number of portions. Recipes can be created, edited, and deleted, including reordering their ingredients and instructions. A recipe can use other recipes as ingredients, measured in portions, which count towards its nutrition. Recipes can have labels, which are created while editing a recipe, and the recipe overview can be filtered by a label.
 - The product may expand to other home-organization tasks and additional users later; the future scope is intentionally undecided.
 - The app is self-hosted.
 - The product should remain in English for now.

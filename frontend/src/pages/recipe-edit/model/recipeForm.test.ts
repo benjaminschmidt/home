@@ -31,6 +31,7 @@ describe("toRecipeWriteRequest", () => {
 			name: " Soup ",
 			portions: 4,
 			favorite: true,
+			labels: ["Quick", "Vegan"],
 			recipeIngredients: [first, second],
 			recipeInstructions: [{ instruction: " Chop " }, { instruction: "Boil" }],
 		});
@@ -43,6 +44,7 @@ describe("toRecipeWriteRequest", () => {
 			name: "Soup",
 			portions: 4,
 			favorite: true,
+			labels: ["Quick", "Vegan"],
 			recipeIngredients: [
 				{
 					amount: 1.5,

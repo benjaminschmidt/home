@@ -18,6 +18,7 @@ const recipeWriteRequest: RecipeWriteRequest = {
 	name: "Soup",
 	portions: 2,
 	favorite: false,
+	labels: [],
 	recipeIngredients: [],
 	recipeInstructions: [],
 };
@@ -47,5 +48,6 @@ describe("createRecipeMutationOptions", () => {
 			recipeDto,
 		);
 		expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["recipes"] });
+		expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["labels"] });
 	});
 });

@@ -1,7 +1,7 @@
 title: RecipeDto
 type: object
 required: [
-  "id", "name", "portions", "favorite", "recipeIngredients", "recipeInstructions"
+  "id", "name", "portions", "favorite", "labels", "recipeIngredients", "recipeInstructions"
 ]
 properties:
   id:
@@ -16,6 +16,13 @@ properties:
     minimum: 1
   favorite:
     type: boolean
+  labels:
+    type: array
+    description: "Names of the labels, sorted ignoring case."
+    items:
+      type: string
+      minLength: 1
+      maxLength: 50
   recipeIngredients:
     type: array
     description: "Ingredients in display order."

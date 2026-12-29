@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("createRecipesQueryOptions", () => {
-	test("loads a page with a trimmed search term", async () => {
+	test("loads a page with a trimmed search term and a label", async () => {
 		// given
 		const recipes = [
 			{
@@ -24,6 +24,7 @@ describe("createRecipesQueryOptions", () => {
 				name: "Pancakes",
 				portions: 1,
 				favorite: false,
+				labels: ["Quick"],
 				recipeIngredients: [],
 				recipeInstructions: [],
 			},
@@ -34,7 +35,10 @@ describe("createRecipesQueryOptions", () => {
 			request: new Request("http://localhost"),
 			response: new Response(),
 		});
-		const options = createRecipesQueryOptions("  pancakes  ");
+		const options = createRecipesQueryOptions({
+			search: "  pancakes  ",
+			label: "Quick",
+		});
 		const queryClient = new QueryClient();
 
 		// when
@@ -43,7 +47,7 @@ describe("createRecipesQueryOptions", () => {
 		// then
 		expect(result.pages).toEqual([recipes]);
 		expect(vi.mocked(listRecipes)).toHaveBeenCalledWith({
-			query: { page: 0, size: 10, search: "pancakes" },
+			query: { page: 0, size: 10, search: "pancakes", label: "Quick" },
 			throwOnError: true,
 		});
 	});

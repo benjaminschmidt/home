@@ -5,7 +5,7 @@ description: >-
   instructions. The order of both lists is preserved. An update replaces the
   existing lists.
 required: [
-  "name", "portions", "favorite", "recipeIngredients", "recipeInstructions"
+  "name", "portions", "favorite", "labels", "recipeIngredients", "recipeInstructions"
 ]
 properties:
   name:
@@ -16,6 +16,15 @@ properties:
     minimum: 1
   favorite:
     type: boolean
+  labels:
+    type: array
+    description: >-
+      Names of the labels, ignoring case and order. Labels that do not exist yet
+      are created, and labels that are no longer used by any recipe are deleted.
+    items:
+      type: string
+      minLength: 1
+      maxLength: 50
   recipeIngredients:
     type: array
     items:

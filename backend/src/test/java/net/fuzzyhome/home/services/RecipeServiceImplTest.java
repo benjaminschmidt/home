@@ -1,17 +1,20 @@
 package net.fuzzyhome.home.services;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
+import net.fuzzyhome.home.database.entities.Label;
 import net.fuzzyhome.home.database.entities.Recipe;
 import net.fuzzyhome.home.database.entities.RecipeIngredient;
 import net.fuzzyhome.home.database.entities.RecipeInstruction;
 import net.fuzzyhome.home.database.repositories.CustomUnitRepository;
 import net.fuzzyhome.home.database.repositories.IngredientVariantRepository;
+import net.fuzzyhome.home.database.repositories.LabelRepository;
 import net.fuzzyhome.home.database.repositories.RecipeRepository;
 import net.fuzzyhome.home.services.errors.BadRequestException;
 import net.fuzzyhome.home.services.errors.NotFoundException;
@@ -42,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchException;
 import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -60,6 +64,9 @@ class RecipeServiceImplTest {
     private IngredientVariantRepository ingredientVariantRepository;
 
     @Mock
+    private LabelRepository labelRepository;
+
+    @Mock
     private RecipeIngredientMapper recipeIngredientMapper;
 
     @Mock
@@ -74,16 +81,17 @@ class RecipeServiceImplTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "  "})
-    void retrieves_recipes_without_search(@Nullable final String search) {
+    void retrieves_recipes_without_search_and_label(@Nullable final String blank) {
         // given
         final var recipes = Instancio.ofList(Recipe.class).size(2).create();
         final var recipeDtos = Instancio.ofList(RecipeDto.class).size(2).create();
-        when(recipeRepository.findAll(PageRequest.of(1, 2, FAVORITES_FIRST))).thenReturn(new PageImpl<>(recipes));
+        when(recipeRepository.findByNameContainingIgnoreCase("", PageRequest.of(1, 2, FAVORITES_FIRST)))
+            .thenReturn(new PageImpl<>(recipes));
         when(recipeMapper.mapRecipeToDto(recipes.get(0))).thenReturn(recipeDtos.get(0));
         when(recipeMapper.mapRecipeToDto(recipes.get(1))).thenReturn(recipeDtos.get(1));
 
         // when
-        final var result = recipeServiceImpl.getAllRecipes(1, 2, search);
+        final var result = recipeServiceImpl.getAllRecipes(1, 2, blank, blank);
 
         // then
         assertThat(result).containsExactlyElementsOf(recipeDtos);
@@ -99,10 +107,68 @@ class RecipeServiceImplTest {
         when(recipeMapper.mapRecipeToDto(recipe)).thenReturn(recipeDto);
 
         // when
-        final var result = recipeServiceImpl.getAllRecipes(0, 10, " cake ");
+        final var result = recipeServiceImpl.getAllRecipes(0, 10, " cake ", null);
 
         // then
         assertThat(result).containsExactly(recipeDto);
+    }
+
+    @Test
+    void retrieves_recipes_with_trimmed_search_and_label() {
+        // given
+        final var recipe = Instancio.of(Recipe.class).create();
+        final var recipeDto = Instancio.of(RecipeDto.class).create();
+        when(recipeRepository.findByNameContainingIgnoreCaseAndLabelsNameIgnoreCase(
+            "cake", "Quick", PageRequest.of(0, 10, FAVORITES_FIRST)
+        )).thenReturn(new PageImpl<>(List.of(recipe)));
+        when(recipeMapper.mapRecipeToDto(recipe)).thenReturn(recipeDto);
+
+        // when
+        final var result = recipeServiceImpl.getAllRecipes(0, 10, " cake ", " Quick ");
+
+        // then
+        assertThat(result).containsExactly(recipeDto);
+    }
+
+    @Test
+    void update_replaces_labels_and_deletes_unused_ones() {
+        // given
+        final var recipeId = UUID.randomUUID();
+        final var recipe = createRecipe(new ArrayList<>(), new ArrayList<>());
+        final var existingLabel = Instancio.of(Label.class).create();
+        final var newLabel = Instancio.of(Label.class).create();
+        final var request = createRecipeRequest(List.of(), List.of());
+        request.setLabels(List.of(" existing ", " New "));
+        when(recipeRepository.findById(recipeId)).thenReturn(Optional.of(recipe));
+        when(recipeMapper.updateRecipeFromWriteRequest(recipe, request)).thenReturn(recipe);
+        when(labelRepository.findByNameIgnoreCase("existing")).thenReturn(Optional.of(existingLabel));
+        when(labelRepository.findByNameIgnoreCase("New")).thenReturn(Optional.empty());
+        when(labelRepository.save(argThat(label -> label.getName().equals("New")))).thenReturn(newLabel);
+        when(recipeRepository.save(recipe)).thenReturn(recipe);
+
+        // when
+        recipeServiceImpl.updateRecipe(recipeId, request);
+
+        // then
+        assertThat(recipe.getLabels()).containsExactlyInAnyOrder(existingLabel, newLabel);
+        verify(labelRepository).deleteUnused();
+    }
+
+    @Test
+    void create_rejects_blank_label() {
+        // given
+        final var request = createRecipeRequest(List.of(), List.of());
+        request.setLabels(List.of("  "));
+        when(recipeMapper.mapWriteRequestToRecipe(request))
+            .thenReturn(createRecipe(new ArrayList<>(), new ArrayList<>()));
+
+        // when
+        final var exception = catchException(() -> recipeServiceImpl.createRecipe(request));
+
+        // then
+        assertThat(exception).isInstanceOf(BadRequestException.class)
+            .hasMessageContaining("must not be blank");
+        verify(recipeRepository, never()).save(any());
     }
 
     @Test
@@ -358,6 +424,7 @@ class RecipeServiceImplTest {
 
         // then
         verify(recipeRepository).deleteById(recipeId);
+        verify(labelRepository).deleteUnused();
     }
 
     @Test
@@ -399,6 +466,7 @@ class RecipeServiceImplTest {
         @NonNull final List<RecipeInstruction> recipeInstructions
     ) {
         return Instancio.of(Recipe.class)
+            .set(field(Recipe::getLabels), new HashSet<>())
             .set(field(Recipe::getRecipeIngredients), recipeIngredients)
             .set(field(Recipe::getRecipeInstructions), recipeInstructions)
             .create();
@@ -436,6 +504,7 @@ class RecipeServiceImplTest {
         @NonNull final List<RecipeInstructionWriteRequest> recipeInstructions
     ) {
         return Instancio.of(RecipeWriteRequest.class)
+            .set(field(RecipeWriteRequest::getLabels), List.of())
             .set(field(RecipeWriteRequest::getRecipeIngredients), recipeIngredients)
             .set(field(RecipeWriteRequest::getRecipeInstructions), recipeInstructions)
             .create();

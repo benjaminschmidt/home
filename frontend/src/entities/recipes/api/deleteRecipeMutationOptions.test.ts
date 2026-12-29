@@ -52,6 +52,9 @@ describe("createDeleteRecipeMutationOptions", () => {
 		expect(invalidateQueries).toHaveBeenCalledWith({
 			queryKey: ["recipes"],
 		});
+		expect(invalidateQueries).toHaveBeenCalledWith({
+			queryKey: ["labels"],
+		});
 	});
 
 	test("turns a delete API error into a mutation error", async () => {

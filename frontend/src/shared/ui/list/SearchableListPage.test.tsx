@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 describe("SearchableListPage", () => {
-	test("renders the search, the add link and its children", () => {
+	test("renders the search, the add link, the filters and its children", () => {
 		// when
 		render(
 			<SearchableListPage
@@ -16,6 +16,7 @@ describe("SearchableListPage", () => {
 				onSearchChange={vi.fn()}
 				addTo="/recipes/add"
 				addLabel="Add recipe"
+				filters={<p>Filters</p>}
 			>
 				<p>Content</p>
 			</SearchableListPage>,
@@ -28,6 +29,7 @@ describe("SearchableListPage", () => {
 		expect(screen.getByLabelText("Add recipe").getAttribute("to")).toBe(
 			"/recipes/add",
 		);
+		expect(screen.getByText("Filters")).toBeDefined();
 		expect(screen.getByText("Content")).toBeDefined();
 	});
 });

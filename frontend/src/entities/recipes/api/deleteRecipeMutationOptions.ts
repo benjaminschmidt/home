@@ -15,6 +15,7 @@ const createDeleteRecipeMutationOptions = (
 	onSuccess: (_, recipeId) => {
 		queryClient.removeQueries({ queryKey: ["recipe", recipeId] });
 		void queryClient.invalidateQueries({ queryKey: ["recipes"] });
+		void queryClient.invalidateQueries({ queryKey: ["labels"] });
 	},
 });
 

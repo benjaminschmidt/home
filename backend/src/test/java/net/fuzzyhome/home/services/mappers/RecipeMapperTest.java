@@ -1,5 +1,8 @@
 package net.fuzzyhome.home.services.mappers;
 
+import java.util.Set;
+import java.util.UUID;
+import net.fuzzyhome.home.database.entities.Label;
 import net.fuzzyhome.home.database.entities.Recipe;
 import net.fuzzyhome.home.database.entities.RecipeIngredient;
 import net.fuzzyhome.home.database.entities.RecipeInstruction;
@@ -33,6 +36,7 @@ class RecipeMapperTest {
     void maps_to_dto_simple_fields() {
         // given
         final var recipe = Instancio.of(Recipe.class)
+            .ignore(field(Recipe::getLabels))
             .ignore(field(Recipe::getRecipeIngredients))
             .ignore(field(Recipe::getRecipeInstructions))
             .create();
@@ -45,8 +49,29 @@ class RecipeMapperTest {
         assertThat(result.getName()).isEqualTo(recipe.getName());
         assertThat(result.getPortions()).isEqualTo(recipe.getPortions());
         assertThat(result.getFavorite()).isEqualTo(recipe.getFavorite());
+        assertThat(result.getLabels()).isEmpty();
         assertThat(result.getRecipeIngredients()).isEmpty();
         assertThat(result.getRecipeInstructions()).isEmpty();
+    }
+
+    @Test
+    void maps_to_dto_field_labels_sorted_ignoring_case() {
+        // given
+        final var recipe = Instancio.of(Recipe.class)
+            .set(field(Recipe::getLabels), Set.of(
+                new Label(UUID.randomUUID(), "Vegan"),
+                new Label(UUID.randomUUID(), "breakfast"),
+                new Label(UUID.randomUUID(), "Quick")
+            ))
+            .ignore(field(Recipe::getRecipeIngredients))
+            .ignore(field(Recipe::getRecipeInstructions))
+            .create();
+
+        // when
+        final var result = recipeMapper.mapRecipeToDto(recipe);
+
+        // then
+        assertThat(result.getLabels()).containsExactly("breakfast", "Quick", "Vegan");
     }
 
     @Test
@@ -109,6 +134,7 @@ class RecipeMapperTest {
 
         // then
         assertThat(result.getId()).isNull();
+        assertThat(result.getLabels()).isEmpty();
         assertThat(result.getName()).isEqualTo(recipeWriteRequest.getName());
         assertThat(result.getPortions()).isEqualTo(recipeWriteRequest.getPortions());
         assertThat(result.getFavorite()).isEqualTo(recipeWriteRequest.getFavorite());

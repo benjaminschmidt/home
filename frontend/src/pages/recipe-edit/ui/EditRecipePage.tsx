@@ -22,6 +22,7 @@ import { recipeFormSchema } from "@/pages/recipe-edit/model/recipeFormSchema.ts"
 import { DeleteRecipeDialog } from "@/pages/recipe-edit/ui/DeleteRecipeDialog.tsx";
 import { RecipeIngredientFields } from "@/pages/recipe-edit/ui/RecipeIngredientFields.tsx";
 import { RecipeInstructionFields } from "@/pages/recipe-edit/ui/RecipeInstructionFields.tsx";
+import { RecipeLabelsField } from "@/pages/recipe-edit/ui/RecipeLabelsField.tsx";
 import { CardHeader } from "@/shared/ui/card";
 import { FormActions, TextField } from "@/shared/ui/form";
 
@@ -166,6 +167,16 @@ const EditRecipePageContent = (props: EditRecipePageProps) => {
 										handleBlur={field.handleBlur}
 										handleChange={field.handleChange}
 										errorMessage={field.state.meta.errors[0]?.message}
+									/>
+								)}
+							</form.AppField>
+							<form.AppField name="labels">
+								{(field) => (
+									<RecipeLabelsField
+										disabled={isSubmitting}
+										labels={field.state.value}
+										onBlur={field.handleBlur}
+										onLabelsChange={field.handleChange}
 									/>
 								)}
 							</form.AppField>

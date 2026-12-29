@@ -42,6 +42,7 @@ const flour = ingredientFactory.build({
 const recipe = recipeFactory.build({
 	name: "Pancakes",
 	portions: 4,
+	labels: ["Breakfast", "Quick"],
 	recipeIngredients: [
 		recipeIngredientFactory.build({
 			amount: 200,
@@ -76,6 +77,8 @@ describe("RecipeDetail", () => {
 
 		// then
 		expect(container.textContent).toContain("Pancakes");
+		expect(screen.getByText("Breakfast")).toBeTruthy();
+		expect(screen.getByText("Quick")).toBeTruthy();
 		expect(
 			screen
 				.getAllByRole("heading", { level: 2 })

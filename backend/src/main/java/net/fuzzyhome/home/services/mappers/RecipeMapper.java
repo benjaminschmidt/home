@@ -1,10 +1,13 @@
 package net.fuzzyhome.home.services.mappers;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import net.fuzzyhome.home.database.entities.Label;
 import net.fuzzyhome.home.database.entities.Recipe;
 import org.jspecify.annotations.NonNull;
 import org.openapitools.model.RecipeDto;
@@ -12,7 +15,7 @@ import org.openapitools.model.RecipeWriteRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * Maps recipes. When mapping from write requests, the ingredients and instructions are left to the service,
+ * Maps recipes. When mapping from write requests, the labels, ingredients and instructions are left to the service,
  * because they refer to other entities.
  */
 @Component
@@ -29,6 +32,12 @@ public class RecipeMapper {
             .name(recipe.getName())
             .portions(recipe.getPortions())
             .favorite(recipe.getFavorite())
+            .labels(Optional.ofNullable(recipe.getLabels())
+                .orElse(Set.of())
+                .stream()
+                .map(Label::getName)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList())
             .recipeIngredients(Optional.ofNullable(recipe.getRecipeIngredients())
                 .orElse(List.of())
                 .stream()
@@ -48,6 +57,7 @@ public class RecipeMapper {
             .name(recipeWriteRequest.getName())
             .portions(recipeWriteRequest.getPortions())
             .favorite(recipeWriteRequest.getFavorite())
+            .labels(new HashSet<>())
             .recipeIngredients(new ArrayList<>())
             .recipeInstructions(new ArrayList<>())
             .build();

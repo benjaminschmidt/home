@@ -13,5 +13,12 @@ public interface RecipeRepository extends JpaRepository<@NonNull Recipe, @NonNul
     Page<Recipe> findByNameContainingIgnoreCase(@NonNull final String search, @NonNull final Pageable pageable);
 
     @NonNull
+    Page<Recipe> findByNameContainingIgnoreCaseAndLabelsNameIgnoreCase(
+        @NonNull final String search,
+        @NonNull final String label,
+        @NonNull final Pageable pageable
+    );
+
+    @NonNull
     List<Recipe> findDistinctByRecipeIngredientsSubRecipeIdOrderByName(@NonNull final UUID subRecipeId);
 }

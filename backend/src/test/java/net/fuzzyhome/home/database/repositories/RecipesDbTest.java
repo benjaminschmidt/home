@@ -4,9 +4,11 @@ import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.Ingredient;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
+import net.fuzzyhome.home.database.entities.Label;
 import net.fuzzyhome.home.database.entities.Recipe;
 import net.fuzzyhome.home.database.entities.RecipeIngredient;
 import net.fuzzyhome.home.database.entities.RecipeInstruction;
@@ -39,6 +41,9 @@ class RecipesDbTest {
 
     @Autowired
     private IngredientVariantRepository ingredientVariantRepository;
+
+    @Autowired
+    private LabelRepository labelRepository;
 
     @Autowired
     private RecipeRepository recipeRepository;
@@ -318,6 +323,46 @@ class RecipesDbTest {
         // then
         assertThat(exception).isInstanceOf(DataIntegrityViolationException.class)
             .hasMessageContaining("fk_recipeingredient_on_ingredientvariant");
+    }
+
+    @Test
+    void labels_are_saved_and_kept_until_unused() {
+        // given
+        final var quick = labelRepository.save(Label.builder().name("Quick").build());
+        final var vegan = labelRepository.save(Label.builder().name("Vegan").build());
+        labelRepository.save(Label.builder().name("Unused").build());
+        final var recipe = createRecipe(List.of(), List.of());
+        recipe.setLabels(Set.of(quick, vegan));
+        recipeRepository.saveAndFlush(recipe);
+
+        // when
+        labelRepository.deleteUnused();
+
+        // then
+        assertThat(reload(recipe).getLabels()).containsExactlyInAnyOrder(quick, vegan);
+        assertThat(labelRepository.findAll()).containsExactlyInAnyOrder(quick, vegan);
+
+        // when
+        recipeRepository.deleteById(Objects.requireNonNull(recipe.getId()));
+        labelRepository.deleteUnused();
+
+        // then
+        assertThat(labelRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void label_names_are_unique_ignoring_case() {
+        // given
+        labelRepository.saveAndFlush(Label.builder().name("Quick").build());
+
+        // when
+        final var exception = catchException(
+            () -> labelRepository.saveAndFlush(Label.builder().name("quick").build())
+        );
+
+        // then
+        assertThat(exception).isInstanceOf(DataIntegrityViolationException.class)
+            .hasMessageContaining("uc_label_name");
     }
 
     private void assertSaveViolates(@NonNull final Recipe recipe, @NonNull final String constraint) {

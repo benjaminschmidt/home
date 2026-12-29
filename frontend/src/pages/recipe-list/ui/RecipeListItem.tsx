@@ -2,8 +2,12 @@ import StarIcon from "@mui/icons-material/Star";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import ListItem from "@mui/material/ListItem";
+import Stack from "@mui/material/Stack";
 import type { RecipeDto } from "home-api";
-import { getRecipeNutritionDetailArray } from "@/entities/recipes";
+import {
+	getRecipeNutritionDetailArray,
+	RecipeLabels,
+} from "@/entities/recipes";
 import { CardHeader } from "@/shared/ui/card";
 import {
 	CompactDescriptionList,
@@ -38,19 +42,24 @@ const RecipeListItem = ({ recipe }: RecipeListItemProps) => {
 					/>
 
 					<CardContent sx={{ pt: 1, pb: 1.5, flexGrow: 1 }}>
-						<CompactDescriptionList>
-							<CompactDescriptionListItem
-								label="Portions"
-								value={`${recipe.portions}`}
-							/>
-							{getRecipeNutritionDetailArray(recipe).map(({ label, value }) => (
+						<Stack spacing={1}>
+							<CompactDescriptionList>
 								<CompactDescriptionListItem
-									key={label}
-									label={label}
-									value={value}
+									label="Portions"
+									value={`${recipe.portions}`}
 								/>
-							))}
-						</CompactDescriptionList>
+								{getRecipeNutritionDetailArray(recipe).map(
+									({ label, value }) => (
+										<CompactDescriptionListItem
+											key={label}
+											label={label}
+											value={value}
+										/>
+									),
+								)}
+							</CompactDescriptionList>
+							<RecipeLabels labels={recipe.labels} />
+						</Stack>
 					</CardContent>
 				</RouterCardActionArea>
 			</Card>
