@@ -27,6 +27,8 @@ export default defineConfig({
         setupFiles: ['./src/shared/testing/setup.ts'],
         pool: 'vmThreads',
         maxWorkers: 5,
+        // The first test of a file includes the warm-up, which can take more than the default 5 s on a busy CI runner.
+        testTimeout: 15_000,
         server: {
             deps: {
                 inline: ['@mui/material', 'react-transition-group'],
