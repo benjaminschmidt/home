@@ -328,6 +328,21 @@ class RecipeServiceImplTest {
     }
 
     @Test
+    void create_rejects_blank_group_name() {
+        assertCreateRejected(createGroupedRequests("  "), "must not be blank");
+    }
+
+    @Test
+    void create_rejects_ungrouped_ingredient_after_group() {
+        assertCreateRejected(createGroupedRequests(null, "Dough", null), "without a group must come first");
+    }
+
+    @Test
+    void create_rejects_interrupted_group() {
+        assertCreateRejected(createGroupedRequests("Dough", "Icing", " Dough "), "must be consecutive: Dough");
+    }
+
+    @Test
     void retrieves_recipe_by_id() {
         // given
         final var recipeId = UUID.randomUUID();
@@ -449,7 +464,14 @@ class RecipeServiceImplTest {
         @NonNull final RecipeIngredientWriteRequest ingredientRequest,
         @NonNull final String message
     ) {
-        final var request = createRecipeRequest(List.of(ingredientRequest), List.of());
+        assertCreateRejected(List.of(ingredientRequest), message);
+    }
+
+    private void assertCreateRejected(
+        @NonNull final List<RecipeIngredientWriteRequest> ingredientRequests,
+        @NonNull final String message
+    ) {
+        final var request = createRecipeRequest(ingredientRequests, List.of());
         when(recipeMapper.mapWriteRequestToRecipe(request))
             .thenReturn(createRecipe(new ArrayList<>(), new ArrayList<>()));
 
@@ -491,6 +513,17 @@ class RecipeServiceImplTest {
             .set(field(RecipeIngredientWriteRequest::getCustomUnitId), customUnitId)
             .set(field(RecipeIngredientWriteRequest::getSubRecipeId), null)
             .create();
+    }
+
+    @NonNull
+    private List<RecipeIngredientWriteRequest> createGroupedRequests(@Nullable final String... groupNames) {
+        return Stream.of(groupNames)
+            .map(groupName -> {
+                final var request = createSubRecipeRequest(UUID.randomUUID());
+                request.setGroupName(groupName);
+                return request;
+            })
+            .toList();
     }
 
     @NonNull

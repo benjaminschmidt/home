@@ -49,6 +49,7 @@ class RecipeIngredientMapperTest {
         final var result = recipeIngredientMapper.mapRecipeIngredientToDto(recipeIngredient);
 
         // then
+        assertThat(result.getGroupName()).isEqualTo(recipeIngredient.getGroupName());
         assertThat(result.getAmount()).isEqualTo(recipeIngredient.getAmount());
         assertThat(result.getUnit()).isEqualTo(GenericUnitDto.CUP);
         assertThat(result.getCustomUnitId()).isNull();
@@ -109,6 +110,7 @@ class RecipeIngredientMapperTest {
         final var customUnit = Instancio.of(CustomUnit.class).create();
         final var recipeIngredientWriteRequest = Instancio.of(RecipeIngredientWriteRequest.class)
             .set(field(RecipeIngredientWriteRequest::getUnit), GenericUnitDto.LITER)
+            .set(field(RecipeIngredientWriteRequest::getGroupName), " Icing ")
             .create();
 
         // when
@@ -125,6 +127,7 @@ class RecipeIngredientMapperTest {
         assertThat(result.getId()).isNull();
         assertThat(result.getRecipe()).isSameAs(recipe);
         assertThat(result.getSortOrder()).isEqualTo(3);
+        assertThat(result.getGroupName()).isEqualTo("Icing");
         assertThat(result.getAmount()).isEqualTo(recipeIngredientWriteRequest.getAmount());
         assertThat(result.getUnit()).isEqualTo(GenericUnit.LITER);
         assertThat(result.getCustomUnit()).isSameAs(customUnit);
@@ -149,6 +152,7 @@ class RecipeIngredientMapperTest {
         );
 
         // then
+        assertThat(result.getGroupName()).isNull();
         assertThat(result.getAmount()).isEqualTo(2.5);
         assertThat(result.getUnit()).isNull();
         assertThat(result.getIngredientVariant()).isNull();

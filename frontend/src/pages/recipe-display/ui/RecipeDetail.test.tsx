@@ -4,7 +4,7 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, test } from "vitest";
 import { RecipeDetail } from "@/pages/recipe-display/ui/RecipeDetail.tsx";
@@ -90,6 +90,7 @@ describe("RecipeDetail", () => {
 			"Mix everything.",
 			"Fry the batter.",
 		]);
+		expect(screen.queryAllByRole("heading", { level: 3 })).toEqual([]);
 		expect(screen.getByLabelText("Portions")).toHaveProperty("value", "4");
 		expect(container.textContent).toContain("Calories≥ 150 kcal");
 	});
@@ -170,6 +171,43 @@ describe("RecipeDetail", () => {
 		const url = getLinkUrl(/Guacamole/);
 		expect(url.pathname).toBe(`/recipes/${guacamole.id}`);
 		expect(Object.fromEntries(url.searchParams)).toEqual({ portions: "3" });
+	});
+
+	test("lists grouped ingredients below the name of their group", async () => {
+		// given
+		const line = (name: string, groupName?: string) =>
+			recipeIngredientFactory.build({
+				groupName,
+				ingredient: ingredientFactory.build({ name }),
+			});
+		const cake = recipeFactory.build({
+			recipeIngredients: [
+				line("Salt"),
+				line("Flour", "Dough"),
+				line("Milk", "Dough"),
+				line("Sugar", "Icing"),
+			],
+		});
+
+		// when
+		await renderWithRouter(<RecipeDetail recipe={cake} />);
+
+		// then
+		expect(
+			screen
+				.getAllByRole("heading", { level: 3 })
+				.map((heading) => heading.textContent),
+		).toEqual(["Dough", "Icing"]);
+		expect(getListItems()).toHaveLength(4);
+		const getGroupItems = (name: string) =>
+			within(screen.getByRole("list", { name }))
+				.getAllByRole("listitem")
+				.map((item) => item.textContent);
+		expect(getGroupItems("Dough")).toEqual([
+			expect.stringContaining("Flour"),
+			expect.stringContaining("Milk"),
+		]);
+		expect(getGroupItems("Icing")).toEqual([expect.stringContaining("Sugar")]);
 	});
 
 	test("links without a serving when the unit is unknown", async () => {

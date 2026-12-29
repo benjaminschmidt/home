@@ -3,6 +3,8 @@ import { z } from "zod";
 
 const NO_SELECTION = "";
 const MAX_LABEL_LENGTH = 50;
+const MAX_GROUP_NAME_LENGTH = 100;
+const EMPTY_GROUP_MESSAGE = "No ingredients in this group yet.";
 
 const portionsSchema = z.string().transform((draftPortions, context) => {
 	const portions = Number(draftPortions.trim());
@@ -55,10 +57,42 @@ const subRecipeRowSchema = z.object({
 	amount: amountSchema,
 });
 
-const recipeIngredientSchema = z.discriminatedUnion("type", [
-	ingredientRowSchema,
-	subRecipeRowSchema,
-]);
+// The heading of a group. The rows up to the next heading belong to the group.
+const groupRowSchema = z.object({
+	type: z.literal("group"),
+	key: z.string(),
+	name: z
+		.string()
+		.trim()
+		.min(1, "Group name is required")
+		.max(
+			MAX_GROUP_NAME_LENGTH,
+			`Must have at most ${MAX_GROUP_NAME_LENGTH} characters`,
+		),
+});
+
+const recipeIngredientsSchema = z
+	.array(
+		z.discriminatedUnion("type", [
+			ingredientRowSchema,
+			subRecipeRowSchema,
+			groupRowSchema,
+		]),
+	)
+	.superRefine((rows, context) => {
+		const names = new Set<string>();
+		for (const [index, row] of rows.entries()) {
+			if (row.type !== "group") continue;
+
+			const addIssue = (message: string) =>
+				context.addIssue({ code: "custom", path: [index, "name"], message });
+			if (names.has(row.name)) addIssue("Group name is already used");
+			names.add(row.name);
+			// The API only knows groups by their ingredients, so an empty group would get lost.
+			if ((rows[index + 1]?.type ?? "group") === "group")
+				addIssue(EMPTY_GROUP_MESSAGE);
+		}
+	});
 
 const recipeInstructionSchema = z.object({
 	key: z.string(),
@@ -70,21 +104,28 @@ const recipeFormSchema = z.object({
 	portions: portionsSchema,
 	favorite: z.boolean(),
 	labels: z.array(z.string().trim().min(1).max(MAX_LABEL_LENGTH)),
-	recipeIngredients: z.array(recipeIngredientSchema),
+	recipeIngredients: recipeIngredientsSchema,
 	recipeInstructions: z.array(recipeInstructionSchema),
 });
 
 type RecipeFormValues = z.input<typeof recipeFormSchema>;
 type IngredientRowFormValues = z.input<typeof ingredientRowSchema>;
 type SubRecipeRowFormValues = z.input<typeof subRecipeRowSchema>;
+type GroupRowFormValues = z.input<typeof groupRowSchema>;
 type RecipeInstructionFormValues =
 	RecipeFormValues["recipeInstructions"][number];
 
 export type {
+	GroupRowFormValues,
 	IngredientRowFormValues,
 	PickedRecipe,
 	RecipeFormValues,
 	RecipeInstructionFormValues,
 	SubRecipeRowFormValues,
 };
-export { MAX_LABEL_LENGTH, NO_SELECTION, recipeFormSchema };
+export {
+	EMPTY_GROUP_MESSAGE,
+	MAX_LABEL_LENGTH,
+	NO_SELECTION,
+	recipeFormSchema,
+};

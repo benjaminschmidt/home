@@ -1,5 +1,12 @@
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import type { IngredientDto, RecipeDto, RecipeWriteRequest } from "home-api";
+import type {
+	IngredientDto,
+	RecipeDto,
+	RecipeIngredientDto,
+	RecipeIngredientWriteRequest,
+	RecipeWriteRequest,
+} from "home-api";
+import type { z } from "zod";
 import {
 	formatUnit,
 	getDefaultIngredientVariant,
@@ -10,6 +17,7 @@ import {
 } from "@/entities/ingredients";
 import { getRecipeLine } from "@/entities/recipes";
 import {
+	type GroupRowFormValues,
 	type IngredientRowFormValues,
 	NO_SELECTION,
 	type RecipeFormValues,
@@ -28,20 +36,23 @@ const { useAppForm, withForm } = createFormHook({
 	formContext,
 });
 
-const createRecipeFormDefaultValues = (
-	recipe?: RecipeDto,
-): RecipeFormValues => ({
-	name: recipe?.name ?? "",
-	portions: String(recipe?.portions ?? 1),
-	favorite: recipe?.favorite ?? false,
-	labels: recipe?.labels ?? [],
-	recipeIngredients: (recipe?.recipeIngredients ?? []).map(
-		(recipeIngredient, index) => {
-			const line = getRecipeLine(recipeIngredient);
-			const key = `saved-${index}`;
-			const amount = String(line.amount);
+const createRecipeIngredientRows = (
+	recipeIngredients: RecipeIngredientDto[],
+): RecipeFormValues["recipeIngredients"] =>
+	recipeIngredients.flatMap((recipeIngredient, index) => {
+		const line = getRecipeLine(recipeIngredient);
+		const key = `saved-${index}`;
+		const amount = String(line.amount);
+		const { groupName } = recipeIngredient;
+		const groupRows: GroupRowFormValues[] =
+			groupName !== undefined &&
+			groupName !== recipeIngredients[index - 1]?.groupName
+				? [{ type: "group", key: `saved-group-${index}`, name: groupName }]
+				: [];
 
-			return line.type === "subRecipe"
+		return [
+			...groupRows,
+			line.type === "subRecipe"
 				? {
 						type: line.type,
 						key,
@@ -55,8 +66,19 @@ const createRecipeFormDefaultValues = (
 						variantId: line.ingredientVariantId,
 						amount,
 						unit: line.unit ?? line.customUnitId ?? NO_SELECTION,
-					};
-		},
+					},
+		];
+	});
+
+const createRecipeFormDefaultValues = (
+	recipe?: RecipeDto,
+): RecipeFormValues => ({
+	name: recipe?.name ?? "",
+	portions: String(recipe?.portions ?? 1),
+	favorite: recipe?.favorite ?? false,
+	labels: recipe?.labels ?? [],
+	recipeIngredients: createRecipeIngredientRows(
+		recipe?.recipeIngredients ?? [],
 	),
 	recipeInstructions: (recipe?.recipeInstructions ?? []).map(
 		({ instruction }, index) => ({ key: `saved-${index}`, instruction }),
@@ -77,6 +99,12 @@ const createEmptySubRecipe = (key: string): SubRecipeRowFormValues => ({
 	key,
 	subRecipe: null,
 	amount: "",
+});
+
+const createEmptyIngredientGroup = (key: string): GroupRowFormValues => ({
+	type: "group",
+	key,
+	name: "",
 });
 
 const createEmptyRecipeInstruction = (
@@ -132,6 +160,35 @@ const recipeFormCompositionOptions = {
 	},
 };
 
+const toRecipeIngredientWriteRequests = (
+	rows: z.output<typeof recipeFormSchema>["recipeIngredients"],
+): RecipeIngredientWriteRequest[] => {
+	const requests: RecipeIngredientWriteRequest[] = [];
+	let group: Pick<RecipeIngredientWriteRequest, "groupName"> = {};
+
+	for (const row of rows) {
+		if (row.type === "group") {
+			group = { groupName: row.name };
+		} else if (row.type === "subRecipe") {
+			requests.push({
+				...group,
+				amount: row.amount,
+				subRecipeId: row.subRecipe.id,
+			});
+		} else {
+			const { amount, unit, variantId } = row;
+			requests.push({
+				...group,
+				amount,
+				ingredientVariantId: variantId,
+				...(isGenericUnit(unit) ? { unit } : { customUnitId: unit }),
+			});
+		}
+	}
+
+	return requests;
+};
+
 const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 	const parsedValue = recipeFormSchema.parse(values);
 
@@ -140,17 +197,9 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 		portions: parsedValue.portions,
 		favorite: parsedValue.favorite,
 		labels: parsedValue.labels,
-		recipeIngredients: parsedValue.recipeIngredients.map((row) => {
-			if (row.type === "subRecipe")
-				return { amount: row.amount, subRecipeId: row.subRecipe.id };
-
-			const { amount, unit, variantId } = row;
-			return {
-				amount,
-				ingredientVariantId: variantId,
-				...(isGenericUnit(unit) ? { unit } : { customUnitId: unit }),
-			};
-		}),
+		recipeIngredients: toRecipeIngredientWriteRequests(
+			parsedValue.recipeIngredients,
+		),
 		recipeInstructions: parsedValue.recipeInstructions.map(
 			({ instruction }) => ({ instruction }),
 		),
@@ -158,6 +207,7 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 };
 
 export {
+	createEmptyIngredientGroup,
 	createEmptyRecipeIngredient,
 	createEmptyRecipeInstruction,
 	createEmptySubRecipe,

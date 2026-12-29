@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+	createEmptyIngredientGroup,
 	createEmptyRecipeIngredient,
 	createEmptySubRecipe,
 	createRecipeFormDefaultValues,
@@ -91,6 +92,47 @@ describe("toRecipeWriteRequest with sub-recipes", () => {
 	});
 });
 
+describe("toRecipeWriteRequest with groups", () => {
+	test("keeps the groups and the ingredients without a group", () => {
+		// given
+		const subRecipe = subRecipeFactory.build();
+		const line = recipeIngredientFactory.build({ amount: 1, unit: "GRAM" });
+		const recipe = recipeFactory.build({
+			recipeIngredients: [
+				line,
+				{ ...line, groupName: "Dough" },
+				{ amount: 2, subRecipe, groupName: "Dough" },
+				{ ...line, groupName: "Icing" },
+			],
+		});
+
+		// when
+		const values = createRecipeFormDefaultValues(recipe);
+		const request = toRecipeWriteRequest(values);
+
+		// then
+		expect(values.recipeIngredients.map(({ type }) => type)).toEqual([
+			"ingredient",
+			"group",
+			"ingredient",
+			"subRecipe",
+			"group",
+			"ingredient",
+		]);
+		const lineRequest = {
+			amount: 1,
+			unit: "GRAM",
+			ingredientVariantId: line.ingredientVariantId,
+		};
+		expect(request.recipeIngredients).toStrictEqual([
+			lineRequest,
+			{ ...lineRequest, groupName: "Dough" },
+			{ amount: 2, subRecipeId: subRecipe.id, groupName: "Dough" },
+			{ ...lineRequest, groupName: "Icing" },
+		]);
+	});
+});
+
 describe("recipeFormSchema", () => {
 	const validValues = { ...createRecipeFormDefaultValues(), name: "Soup" };
 
@@ -106,6 +148,41 @@ describe("recipeFormSchema", () => {
 			).toBe(false);
 		},
 	);
+
+	test("rejects groups with a used name or without a name or ingredients", () => {
+		// given
+		const { recipeIngredients } = createRecipeFormDefaultValues(
+			recipeFactory.build({
+				recipeIngredients: [recipeIngredientFactory.build({ unit: "GRAM" })],
+			}),
+		);
+		const group = (name: string) => ({
+			...createEmptyIngredientGroup(name),
+			name,
+		});
+		const getIssues = (rows: typeof recipeIngredients) =>
+			recipeFormSchema
+				.safeParse({ ...validValues, recipeIngredients: rows })
+				.error?.issues.map(({ path, message }) => [path.join("."), message]);
+
+		// then
+		expect(
+			getIssues([
+				group("Dough"),
+				...recipeIngredients,
+				group(" Dough "),
+				...recipeIngredients,
+			]),
+		).toEqual([["recipeIngredients.2.name", "Group name is already used"]]);
+		expect(
+			getIssues([group("Dough"), group("Icing"), ...recipeIngredients]),
+		).toEqual([
+			["recipeIngredients.0.name", "No ingredients in this group yet."],
+		]);
+		expect(getIssues([group(" "), ...recipeIngredients])).toEqual([
+			["recipeIngredients.0.name", "Group name is required"],
+		]);
+	});
 
 	test("rejects empty rows", () => {
 		// when

@@ -241,6 +241,45 @@ class RecipesApiITest {
         )).containsExactly(1, 2);
     }
 
+    @Test
+    void ingredientGroupsAreCreatedAndUpdated() {
+        // when
+        final var created = create(recipeRequest("Cake", List.of(
+            withUnit(milk, 1.0),
+            inGroup("Dough", withUnit(flour, 2.0)),
+            inGroup("Dough", withUnit(milk, 3.0)),
+            inGroup(" Icing ", withUnit(milk, 4.0))
+        )));
+
+        // then
+        assertThat(fetch(created.getId())).isEqualTo(created);
+        assertThat(groupNames(created)).containsExactly(null, "Dough", "Dough", "Icing");
+
+        // when
+        final var updated = update(created.getId(), recipeRequest("Cake", List.of(
+            inGroup("Icing", withUnit(milk, 4.0)),
+            inGroup("Base", withUnit(flour, 2.0))
+        )));
+
+        // then
+        assertThat(fetch(created.getId())).isEqualTo(updated);
+        assertThat(groupNames(updated)).containsExactly("Icing", "Base");
+    }
+
+    @SneakyThrows
+    @Test
+    void createRecipeRejectsInvalidGroups() {
+        assertIngredientRejected(inGroup("", withUnit(milk, 1.0)));
+        assertIngredientRejected(inGroup("  ", withUnit(milk, 1.0)));
+        assertIngredientRejected(inGroup("a".repeat(101), withUnit(milk, 1.0)));
+
+        performCreate(recipeRequest("Cake", List.of(
+            inGroup("Dough", withUnit(flour, 1.0)),
+            withUnit(milk, 1.0)
+        ))).andExpect(status().isBadRequest());
+        assertThat(recipeRepository.count()).isZero();
+    }
+
     @SneakyThrows
     @Test
     void updateRecipeRejectsInvalidIngredientWithoutChanges() {
@@ -585,6 +624,20 @@ class RecipesApiITest {
     @NonNull
     private RecipeIngredientWriteRequest withCustomUnit(@NonNull final Ingredient ingredient, final double amount) {
         return line(variantId(ingredient), amount, null, customUnitId(ingredient));
+    }
+
+    @NonNull
+    private RecipeIngredientWriteRequest inGroup(
+        @NonNull final String groupName,
+        @NonNull final RecipeIngredientWriteRequest line
+    ) {
+        line.setGroupName(groupName);
+        return line;
+    }
+
+    @NonNull
+    private List<String> groupNames(@NonNull final RecipeDto recipe) {
+        return recipe.getRecipeIngredients().stream().map(RecipeIngredientDto::getGroupName).toList();
     }
 
     @NonNull

@@ -7,11 +7,15 @@ import type { ReactNode } from "react";
 import { IconActionButton } from "@/shared/ui/button/IconActionButton.tsx";
 
 type ReorderableRowProps = {
+	canMoveDown?: boolean;
+	canMoveUp?: boolean;
 	children: ReactNode;
 	count: number;
 	disabled?: boolean;
 	index: number;
 	label: string;
+	// Shown after the label, if it differs from the position in the list.
+	number?: number;
 	onMove: (fromIndex: number, toIndex: number) => void;
 	onRemove: (index: number) => void;
 };
@@ -21,11 +25,14 @@ const ReorderableRow = ({
 	count,
 	disabled = false,
 	index,
+	canMoveDown = index < count - 1,
+	canMoveUp = index > 0,
 	label,
+	number = index + 1,
 	onMove,
 	onRemove,
 }: ReorderableRowProps) => {
-	const title = `${label} ${index + 1}`;
+	const title = `${label} ${number}`;
 	const actionTarget = title.toLowerCase();
 
 	return (
@@ -40,14 +47,14 @@ const ReorderableRow = ({
 				<Stack direction="row">
 					<IconActionButton
 						label={`Move ${actionTarget} up`}
-						disabled={disabled || index === 0}
+						disabled={disabled || !canMoveUp}
 						onClick={() => onMove(index, index - 1)}
 					>
 						<ArrowUpwardIcon fontSize="small" />
 					</IconActionButton>
 					<IconActionButton
 						label={`Move ${actionTarget} down`}
-						disabled={disabled || index === count - 1}
+						disabled={disabled || !canMoveDown}
 						onClick={() => onMove(index, index + 1)}
 					>
 						<ArrowDownwardIcon fontSize="small" />

@@ -130,6 +130,7 @@ public class RecipeServiceImpl implements RecipeService {
         @NonNull final Recipe recipe,
         @NonNull final List<RecipeIngredientWriteRequest> requests
     ) {
+        validateGroups(requests);
         final var ingredientVariants = findIngredientVariants(requests);
         final var customUnits = findCustomUnits(requests);
         final var subRecipes = findSubRecipes(requests);
@@ -255,6 +256,33 @@ public class RecipeServiceImpl implements RecipeService {
                     .filter(Objects::nonNull)
                     .forEach(remaining::push);
             }
+        }
+    }
+
+    /**
+     * Groups are only defined by the names on consecutive lines, so a group must not be interrupted by other lines.
+     */
+    private void validateGroups(@NonNull final List<RecipeIngredientWriteRequest> requests) {
+        final var visitedNames = new HashSet<String>();
+        String currentName = null;
+        for (final var request : requests) {
+            final var name = StringUtils.trimToNull(request.getGroupName());
+            if (name == null && request.getGroupName() != null) {
+                throw new BadRequestException("The name of an ingredient group must not be blank.");
+            }
+            if (Objects.equals(name, currentName)) {
+                continue;
+            }
+            if (name == null) {
+                throw new BadRequestException("Recipe ingredients without a group must come first.");
+            }
+            if (!visitedNames.add(name)) {
+                throw new BadRequestException(String.format(
+                    "The recipe ingredients of a group must be consecutive: %s",
+                    name
+                ));
+            }
+            currentName = name;
         }
     }
 

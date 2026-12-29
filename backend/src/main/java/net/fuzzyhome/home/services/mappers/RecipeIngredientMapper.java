@@ -8,6 +8,7 @@ import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
 import net.fuzzyhome.home.database.entities.Recipe;
 import net.fuzzyhome.home.database.entities.RecipeIngredient;
+import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.openapitools.model.RecipeIngredientDto;
@@ -25,6 +26,7 @@ public class RecipeIngredientMapper {
     public RecipeIngredientDto mapRecipeIngredientToDto(@NonNull final RecipeIngredient recipeIngredient) {
         final var ingredientVariant = Optional.ofNullable(recipeIngredient.getIngredientVariant());
         return RecipeIngredientDto.builder()
+            .groupName(recipeIngredient.getGroupName())
             .amount(recipeIngredient.getAmount())
             .unit(UnitUtils.mapGenericUnitToDto(recipeIngredient.getUnit()))
             .customUnitId(Optional.ofNullable(recipeIngredient.getCustomUnit())
@@ -66,6 +68,7 @@ public class RecipeIngredientMapper {
         return RecipeIngredient.builder()
             .recipe(recipe)
             .sortOrder(sortOrder)
+            .groupName(StringUtils.trimToNull(recipeIngredientWriteRequest.getGroupName()))
             .amount(recipeIngredientWriteRequest.getAmount())
             .unit(UnitUtils.mapDtoToGenericUnit(recipeIngredientWriteRequest.getUnit()))
             .customUnit(customUnit)

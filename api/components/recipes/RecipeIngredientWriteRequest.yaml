@@ -6,11 +6,17 @@ description: >-
   'unit' and 'customUnitId' must be provided, and a custom unit must belong to
   the same ingredient as the variant. With a sub-recipe, the amount is the number
   of its portions and no unit is allowed. A recipe must not contain itself, not
-  even indirectly.
+  even indirectly. Lines with the same 'groupName' form a group and must be
+  consecutive. Lines without a group must come first.
 required: [
   "amount"
 ]
 properties:
+  groupName:
+    type: string
+    minLength: 1
+    maxLength: 100
+    description: "Name of the group within the recipe, e.g. 'Icing'. Surrounding whitespace is removed."
   amount:
     type: number
     format: double

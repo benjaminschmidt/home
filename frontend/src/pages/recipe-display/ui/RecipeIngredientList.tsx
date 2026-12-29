@@ -1,13 +1,17 @@
+import Box from "@mui/material/Box";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { RecipeIngredientDto } from "home-api";
+import { useId } from "react";
 import {
 	getRecipeIngredientDetail,
 	getRecipeLine,
 	getSubRecipeDetail,
 } from "@/entities/recipes";
+import { groupRecipeIngredients } from "@/pages/recipe-display/model/ingredientGroups.ts";
 import { RouterListItemButton } from "@/shared/ui/router";
 
 const buttonSx = {
@@ -121,6 +125,8 @@ const RecipeIngredientList = ({
 	recipeIngredients,
 	scale,
 }: RecipeIngredientListProps) => {
+	const headingIdPrefix = useId();
+
 	if (recipeIngredients.length === 0) {
 		return (
 			<Typography variant="body2" sx={{ color: "text.secondary" }}>
@@ -130,20 +136,49 @@ const RecipeIngredientList = ({
 	}
 
 	return (
-		<List disablePadding sx={{ mx: -1 }}>
-			{recipeIngredients.map((recipeIngredient, index) => (
-				<ListItem
-					// biome-ignore lint/suspicious/noArrayIndexKey: The same ingredient can occur multiple times and the list is static.
-					key={index}
-					disablePadding
-				>
-					<RecipeIngredientListItem
-						recipeIngredient={recipeIngredient}
-						scale={scale}
-					/>
-				</ListItem>
-			))}
-		</List>
+		<Stack spacing={2}>
+			{groupRecipeIngredients(recipeIngredients).map((group, groupIndex) => {
+				const headingId = `${headingIdPrefix}-${groupIndex}`;
+
+				return (
+					<Box key={group.name ?? ""}>
+						{group.name !== undefined && (
+							<Typography
+								id={headingId}
+								component="h3"
+								sx={{
+									typography: "body2",
+									fontWeight: "fontWeightBold",
+									color: "text.secondary",
+									overflowWrap: "anywhere",
+									mb: 0.5,
+								}}
+							>
+								{group.name}
+							</Typography>
+						)}
+						<List
+							disablePadding
+							aria-labelledby={group.name !== undefined ? headingId : undefined}
+							sx={{ mx: -1 }}
+						>
+							{group.recipeIngredients.map((recipeIngredient, index) => (
+								<ListItem
+									// biome-ignore lint/suspicious/noArrayIndexKey: The same ingredient can occur multiple times and the list is static.
+									key={index}
+									disablePadding
+								>
+									<RecipeIngredientListItem
+										recipeIngredient={recipeIngredient}
+										scale={scale}
+									/>
+								</ListItem>
+							))}
+						</List>
+					</Box>
+				);
+			})}
+		</Stack>
 	);
 };
 

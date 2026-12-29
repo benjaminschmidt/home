@@ -56,6 +56,32 @@ describe("ReorderableRow", () => {
 		expect(isDisabled(`Move step ${index + 1} down`)).toBe(down);
 	});
 
+	test("uses a different number and different limits than the position", () => {
+		// given
+		const onMove = vi.fn();
+		render(
+			<ReorderableRow
+				label="Group"
+				index={0}
+				count={3}
+				number={2}
+				canMoveUp
+				canMoveDown={false}
+				onMove={onMove}
+				onRemove={vi.fn()}
+			>
+				content
+			</ReorderableRow>,
+		);
+
+		// when
+		fireEvent.click(screen.getByRole("button", { name: "Move group 2 up" }));
+
+		// then
+		expect(onMove).toHaveBeenCalledExactlyOnceWith(0, -1);
+		expect(isDisabled("Move group 2 down")).toBe(true);
+	});
+
 	test("disables all actions", () => {
 		// when
 		renderRow(1, 3, true);

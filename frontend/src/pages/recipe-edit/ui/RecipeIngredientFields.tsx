@@ -1,11 +1,19 @@
 import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useRef } from "react";
+import { useSelector } from "@tanstack/react-form";
+import { Fragment, useEffect, useRef } from "react";
 import { getIngredientVariantOptions } from "@/entities/ingredients";
 import {
+	getGroupMoves,
+	getRowNumber,
+	getSectionEnd,
+} from "@/pages/recipe-edit/model/ingredientGroupRows.ts";
+import {
+	createEmptyIngredientGroup,
 	createEmptyRecipeIngredient,
 	createEmptySubRecipe,
 	createUnitItems,
@@ -13,6 +21,7 @@ import {
 	recipeFormCompositionOptions,
 	withForm,
 } from "@/pages/recipe-edit/model/recipeForm.ts";
+import { EMPTY_GROUP_MESSAGE } from "@/pages/recipe-edit/model/recipeFormSchema.ts";
 import { IngredientPicker } from "@/pages/recipe-edit/ui/IngredientPicker.tsx";
 import { RecipePicker } from "@/pages/recipe-edit/ui/RecipePicker.tsx";
 import { SelectField, TextField } from "@/shared/ui/form";
@@ -176,6 +185,83 @@ const SubRecipeRowFields = withForm({
 	),
 });
 
+const GroupRowFields = withForm({
+	...recipeFormCompositionOptions,
+	props: rowPropsDefault,
+	render: ({ form, disabled, index }) => (
+		<form.AppField name={`recipeIngredients[${index}].name`}>
+			{(field) => (
+				<TextField
+					disabled={disabled}
+					label="Group name"
+					value={field.state.value}
+					handleBlur={field.handleBlur}
+					handleChange={field.handleChange}
+					errorMessage={
+						field.state.meta.isTouched
+							? // Shown below the group instead, even before the field is touched.
+								field.state.meta.errors.find(
+									(error) => error?.message !== EMPTY_GROUP_MESSAGE,
+								)?.message
+							: undefined
+					}
+				/>
+			)}
+		</form.AppField>
+	),
+});
+
+type AddLineButtonsProps = {
+	label: string;
+	disabled: boolean;
+	onAddIngredient: () => void;
+	onAddSubRecipe: () => void;
+};
+
+const AddLineButtons = ({
+	label,
+	disabled,
+	onAddIngredient,
+	onAddSubRecipe,
+}: AddLineButtonsProps) => (
+	<Box
+		role="group"
+		aria-label={label}
+		sx={{ display: "flex", justifyContent: "center", gap: 1 }}
+	>
+		<Button
+			startIcon={<AddIcon />}
+			disabled={disabled}
+			onClick={onAddIngredient}
+		>
+			Add ingredient
+		</Button>
+		<Button
+			startIcon={<AddIcon />}
+			disabled={disabled}
+			onClick={onAddSubRecipe}
+		>
+			Add recipe
+		</Button>
+	</Box>
+);
+
+const rowLabels = {
+	ingredient: "Ingredient",
+	subRecipe: "Recipe",
+	group: "Group",
+};
+
+// All fields that a row of any type can have.
+const rowFieldNames = [
+	"ingredient",
+	"variantId",
+	"unit",
+	"subRecipe",
+	"name",
+	"amount",
+] as const;
+
 const fieldsPropsDefault: { disabled: boolean; recipeId?: string } = {
 	disabled: false,
 };
@@ -191,67 +277,154 @@ const RecipeIngredientFields = withForm({
 			return key;
 		};
 
+		// Fields clear the errors of their previous index when their row moves, so they have to be determined again.
+		const rowKeys = useSelector(form.store, (state) =>
+			state.values.recipeIngredients.map(({ key }) => key).join(),
+		);
+		const validatedRowKeys = useRef(rowKeys);
+		useEffect(() => {
+			if (validatedRowKeys.current === rowKeys) return;
+			validatedRowKeys.current = rowKeys;
+			form.validate("change");
+		}, [form, rowKeys]);
+
 		return (
 			<form.AppField name="recipeIngredients" mode="array">
-				{(arrayField) => (
-					<Stack spacing={3}>
-						{arrayField.state.value.length === 0 && (
-							<Typography variant="body2" sx={{ color: "text.secondary" }}>
-								No ingredients yet.
-							</Typography>
-						)}
-						{arrayField.state.value.map(({ key, type }, index) => (
-							<ReorderableRow
-								key={key}
-								label={type === "ingredient" ? "Ingredient" : "Recipe"}
-								index={index}
-								count={arrayField.state.value.length}
-								disabled={disabled}
-								onMove={(from, to) => arrayField.moveValue(from, to)}
-								onRemove={(removedIndex) =>
-									arrayField.removeValue(removedIndex)
-								}
-							>
-								{type === "ingredient" ? (
-									<IngredientRowFields
-										form={form}
-										disabled={disabled}
-										index={index}
-									/>
-								) : (
-									<SubRecipeRowFields
-										form={form}
-										disabled={disabled}
-										index={index}
-										recipeId={recipeId}
-									/>
-								)}
-							</ReorderableRow>
-						))}
-						<Box sx={{ display: "flex", justifyContent: "center", gap: 1 }}>
-							<Button
-								startIcon={<AddIcon />}
-								disabled={disabled}
-								onClick={() =>
-									arrayField.pushValue(
-										createEmptyRecipeIngredient(createRowKey()),
-									)
-								}
-							>
-								Add ingredient
-							</Button>
-							<Button
-								startIcon={<AddIcon />}
-								disabled={disabled}
-								onClick={() =>
-									arrayField.pushValue(createEmptySubRecipe(createRowKey()))
-								}
-							>
-								Add recipe
-							</Button>
-						</Box>
-					</Stack>
-				)}
+				{(arrayField) => {
+					const rows = arrayField.state.value;
+					// When rows change their index, the form only keeps the touched state and errors of fields that are
+					// known at the new index, and expects them to be known in the order of the rows. Rows of different
+					// types have different fields, so all of them are registered before the rows are mounted.
+					const registerRow = (index: number) => {
+						for (const name of rowFieldNames) {
+							form.getFieldInfo(`recipeIngredients[${index}].${name}`);
+						}
+					};
+					rows.forEach((_, index) => {
+						registerRow(index);
+					});
+					const insertRow = (index: number, row: (typeof rows)[number]) => {
+						registerRow(rows.length);
+						// Validating the array would mark the new row as touched and show its errors immediately.
+						arrayField.insertValue(index, row, { dontValidate: true });
+					};
+					const groupCount = rows.filter(({ type }) => type === "group").length;
+
+					const moveGroup = (index: number, direction: "up" | "down") => {
+						for (const { from, to } of getGroupMoves(rows, index, direction)) {
+							arrayField.moveValue(from, to);
+						}
+					};
+					const renderAddLineButtons = (label: string, index: number) => (
+						<AddLineButtons
+							label={label}
+							disabled={disabled}
+							onAddIngredient={() =>
+								insertRow(index, createEmptyRecipeIngredient(createRowKey()))
+							}
+							onAddSubRecipe={() =>
+								insertRow(index, createEmptySubRecipe(createRowKey()))
+							}
+						/>
+					);
+
+					return (
+						<Stack spacing={3}>
+							{rows.length === 0 && (
+								<>
+									<Typography variant="body2" sx={{ color: "text.secondary" }}>
+										No ingredients yet.
+									</Typography>
+									{renderAddLineButtons("Add without group", 0)}
+								</>
+							)}
+							{rows.map(({ key, type }, index) => {
+								const isGroup = type === "group";
+								const sectionEnd = getSectionEnd(rows, index);
+								const groupNumber = rows
+									.slice(0, index + 1)
+									.filter((row) => row.type === "group").length;
+
+								return (
+									<Fragment key={key}>
+										{isGroup && index > 0 && <Divider />}
+										<ReorderableRow
+											label={rowLabels[type]}
+											number={getRowNumber(rows, index)}
+											index={index}
+											count={rows.length}
+											canMoveUp={isGroup ? groupNumber > 1 : undefined}
+											canMoveDown={
+												isGroup ? groupNumber < groupCount : undefined
+											}
+											disabled={disabled}
+											onMove={(from, to) =>
+												isGroup
+													? moveGroup(from, to < from ? "up" : "down")
+													: arrayField.moveValue(from, to)
+											}
+											onRemove={(removedIndex) =>
+												arrayField.removeValue(removedIndex)
+											}
+										>
+											{type === "ingredient" && (
+												<IngredientRowFields
+													form={form}
+													disabled={disabled}
+													index={index}
+												/>
+											)}
+											{type === "subRecipe" && (
+												<SubRecipeRowFields
+													form={form}
+													disabled={disabled}
+													index={index}
+													recipeId={recipeId}
+												/>
+											)}
+											{isGroup && (
+												<GroupRowFields
+													form={form}
+													disabled={disabled}
+													index={index}
+												/>
+											)}
+										</ReorderableRow>
+										{isGroup && sectionEnd === index + 1 && (
+											<Typography
+												variant="body2"
+												sx={{ color: "text.secondary" }}
+											>
+												{EMPTY_GROUP_MESSAGE}
+											</Typography>
+										)}
+										{sectionEnd === index + 1 &&
+											renderAddLineButtons(
+												groupNumber === 0
+													? "Add without group"
+													: `Add to group ${groupNumber}`,
+												sectionEnd,
+											)}
+									</Fragment>
+								);
+							})}
+							<Divider />
+							<Box sx={{ display: "flex", justifyContent: "center" }}>
+								<Button
+									startIcon={<AddIcon />}
+									disabled={disabled}
+									onClick={() =>
+										arrayField.pushValue(
+											createEmptyIngredientGroup(createRowKey()),
+										)
+									}
+								>
+									Add group
+								</Button>
+							</Box>
+						</Stack>
+					);
+				}}
 			</form.AppField>
 		);
 	},

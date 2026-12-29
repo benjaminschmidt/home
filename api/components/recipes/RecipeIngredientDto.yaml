@@ -4,11 +4,17 @@ description: >-
   Either an ingredient or a sub-recipe. For an ingredient, 'ingredientVariantId'
   and 'ingredient' are set and the amount is measured in either 'unit' or the
   custom unit with 'customUnitId'. For a sub-recipe, only 'subRecipe' is set and
-  the amount is the number of its portions.
+  the amount is the number of its portions. Lines with the same 'groupName' form a
+  group and are consecutive. Lines without a group come first.
 required: [
   "amount"
 ]
 properties:
+  groupName:
+    type: string
+    minLength: 1
+    maxLength: 100
+    description: "Name of the group within the recipe, e.g. 'Icing'."
   amount:
     type: number
     format: double

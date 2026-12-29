@@ -133,6 +133,26 @@ FROM (VALUES
          LEFT JOIN ingredient_variant v ON v.ingredient_id = i.id AND v.description = line.variant
          LEFT JOIN custom_unit c ON c.ingredient_id = i.id AND c.name = line.custom_unit;
 
+-- Groups after an ingredient without a group, and the same ingredient in several groups
+INSERT INTO recipe (id, name, portions)
+VALUES (gen_random_uuid(), 'Banana Layer Cake', 12);
+
+INSERT INTO recipe_ingredient (id, recipe_id, ingredient_variant_id, sort_order, group_name, amount, unit)
+SELECT gen_random_uuid(), r.id, v.id, line.sort_order, line.group_name, line.amount, line.unit
+FROM (VALUES
+          ('Banana Layer Cake', 1, NULL, 'Sea Salt', 'Fine Grain', 0.5, 'TEASPOON'),
+          ('Banana Layer Cake', 2, 'Base dough', 'All-Purpose Flour', 'White, Bleached', 250, 'GRAM'),
+          ('Banana Layer Cake', 3, 'Base dough', 'Butter', 'Unsalted', 125, 'GRAM'),
+          ('Banana Layer Cake', 4, 'Base dough', 'Chicken Egg', 'Large', 150, 'GRAM'),
+          ('Banana Layer Cake', 5, 'Filling', 'Banana', 'Medium', 350, 'GRAM'),
+          ('Banana Layer Cake', 6, 'Filling', 'Greek Yogurt', 'Non-Fat, Plain', 200, 'GRAM'),
+          ('Banana Layer Cake', 7, 'Icing', 'Butter', 'Unsalted', 100, 'GRAM'),
+          ('Banana Layer Cake', 8, 'Icing', 'Honey', 'Raw Wildflower', 3, 'TABLESPOON')
+     ) AS line (recipe, sort_order, group_name, ingredient, variant, amount, unit)
+         LEFT JOIN recipe r ON r.name = line.recipe
+         LEFT JOIN ingredient i ON i.name = line.ingredient
+         LEFT JOIN ingredient_variant v ON v.ingredient_id = i.id AND v.description = line.variant;
+
 INSERT INTO recipe_instruction (id, recipe_id, step_number, instruction)
 SELECT gen_random_uuid(), r.id, step.step_number, step.instruction
 FROM (VALUES
@@ -167,6 +187,10 @@ FROM (VALUES
 
           ('Chicken Rice Bowl with Guacamole', 1, 'Cook the rice and slice the chicken.'),
           ('Chicken Rice Bowl with Guacamole', 2, 'Serve both with the guacamole.'),
+
+          ('Banana Layer Cake', 1, 'Mix the base dough with the salt and bake it at 180 °C for 30 minutes.'),
+          ('Banana Layer Cake', 2, 'Halve the cooled cake and fill it with the sliced bananas and the yogurt.'),
+          ('Banana Layer Cake', 3, 'Beat the butter with the honey and spread the icing on top.'),
 
           ('Creamy Spinach Pasta', 1, 'Cook the pasta in salted water. Keep a cup of the cooking water.'),
           ('Creamy Spinach Pasta', 2, 'Cook the garlic and spinach in a pan until the spinach is wilted.'),

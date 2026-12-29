@@ -149,6 +149,20 @@ class RecipesDbTest {
         );
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", "  "})
+    void blank_group_name_is_rejected(final String groupName) {
+        // given
+        final var line = createIngredient(1, 1.0, GenericUnit.GRAM, null);
+        line.setGroupName(groupName);
+
+        // when / then
+        assertSaveViolates(
+            createRecipe(List.of(line), List.of()),
+            "check_recipeingredient_group_name_not_blank"
+        );
+    }
+
     @Test
     void ingredient_with_variant_and_sub_recipe_is_rejected() {
         // given

@@ -497,6 +497,262 @@ describe("EditRecipePage", () => {
 		expect(button("Save").disabled).toBe(false);
 	});
 
+	describe("with groups", () => {
+		const salt = recipeIngredientFactory.build({
+			unit: "GRAM",
+			ingredient: { name: "Salt" },
+		});
+		const sugar = recipeIngredientFactory.build({
+			unit: "GRAM",
+			ingredient: { name: "Sugar" },
+		});
+		const cake = recipeFactory.build({
+			recipeIngredients: [
+				salt,
+				{ ...flour, groupName: "Dough" },
+				{ ...milk, groupName: "Dough" },
+				{ ...sugar, groupName: "Icing" },
+			],
+		});
+
+		// Group names and ingredients in the order in which they are displayed.
+		const getRows = () =>
+			screen
+				.getAllByRole("group", { name: /^(Ingredient|Group) \d$/ })
+				.map(
+					(row) =>
+						within(row).getByLabelText<HTMLInputElement>(
+							/^(Ingredient|Group name)$/,
+							{ selector: "input" },
+						).value,
+				);
+
+		const saveAndGetGroups = async () => {
+			vi.mocked(updateRecipe).mockResolvedValue({
+				...responseContext,
+				data: cake,
+				error: undefined,
+			});
+			click("Save");
+			await waitFor(() => expect(updateRecipe).toHaveBeenCalledOnce());
+			return vi
+				.mocked(updateRecipe)
+				.mock.calls[0][0].body.recipeIngredients.map(
+					({ groupName, ingredientVariantId }) => [
+						groupName,
+						ingredientVariantId,
+					],
+				);
+		};
+
+		test("adds a group at the end", async () => {
+			// given
+			renderEditPage();
+
+			// when
+			click("Add group");
+
+			// then
+			expect(
+				screen.getByText("No ingredients in this group yet."),
+			).toBeTruthy();
+			expect(button("Save").disabled).toBe(true);
+
+			// when
+			type(screen.getByLabelText("Group name"), " Batter ");
+			click("Move ingredient 2 down");
+
+			// then
+			expect(
+				screen.queryByText("No ingredients in this group yet."),
+			).toBeNull();
+			expect(await saveAndGetGroups()).toEqual([
+				[undefined, flour.ingredientVariantId],
+				["Batter", milk.ingredientVariantId],
+			]);
+		});
+
+		test("adds an ingredient to the end of a group", () => {
+			// given
+			renderEditPage(cake);
+
+			// when
+			fireEvent.click(
+				within(screen.getByRole("group", { name: "Add to group 1" })).getByRole(
+					"button",
+					{ name: "Add ingredient" },
+				),
+			);
+
+			// then
+			expect(getRows()).toEqual([
+				"Salt",
+				"Dough",
+				"Flour",
+				"Milk",
+				"",
+				"Icing",
+				"Sugar",
+			]);
+		});
+
+		test("moves ingredients across the borders of groups", async () => {
+			// given
+			renderEditPage(cake);
+
+			// when
+			click("Move ingredient 2 up");
+			click("Move ingredient 3 down");
+
+			// then
+			expect(getRows()).toEqual([
+				"Salt",
+				"Flour",
+				"Dough",
+				"Icing",
+				"Milk",
+				"Sugar",
+			]);
+			expect(button("Save").disabled).toBe(true);
+
+			// when
+			click("Remove group 1");
+
+			// then
+			expect(await saveAndGetGroups()).toEqual([
+				[undefined, salt.ingredientVariantId],
+				[undefined, flour.ingredientVariantId],
+				["Icing", milk.ingredientVariantId],
+				["Icing", sugar.ingredientVariantId],
+			]);
+		});
+
+		test("moves a group with its ingredients and their errors", () => {
+			// given
+			renderEditPage(cake);
+			expect(button("Move group 1 up").disabled).toBe(true);
+			expect(button("Move group 2 down").disabled).toBe(true);
+			type(screen.getAllByLabelText("Amount")[1], "0");
+
+			// when
+			click("Move group 1 down");
+
+			// then
+			expect(getRows()).toEqual([
+				"Salt",
+				"Icing",
+				"Sugar",
+				"Dough",
+				"Flour",
+				"Milk",
+			]);
+			expect(
+				within(screen.getByRole("group", { name: "Ingredient 3" })).getByText(
+					"Must be a number greater than 0",
+				),
+			).toBeTruthy();
+
+			// when
+			type(screen.getAllByLabelText("Amount")[2], "100");
+			click("Move group 2 up");
+
+			// then
+			expect(button("Save").disabled).toBe(true);
+			expect(getRows()).toEqual([
+				"Salt",
+				"Dough",
+				"Flour",
+				"Milk",
+				"Icing",
+				"Sugar",
+			]);
+		});
+
+		test("keeps the error at its ingredient when other rows change", async () => {
+			// given
+			const expectErrorAt = (ingredient: string) => {
+				const error = screen.getByText("Must be a number greater than 0");
+				expect(
+					within(
+						screen.getByRole("group", { name: ingredient }),
+					).getByLabelText<HTMLInputElement>("Ingredient", {
+						selector: "input",
+					}).value,
+				).toBe("Milk");
+				expect(
+					screen.getByRole("group", { name: ingredient }).contains(error),
+				).toBe(true);
+			};
+			renderEditPage(cake);
+			type(screen.getAllByLabelText("Amount")[2], "0");
+			expectErrorAt("Ingredient 3");
+
+			// when / then
+			click("Move ingredient 3 down");
+			expectErrorAt("Ingredient 3");
+			click("Move ingredient 3 down");
+			expectErrorAt("Ingredient 4");
+			click("Move ingredient 4 up");
+			click("Move ingredient 3 up");
+			expectErrorAt("Ingredient 3");
+			click("Remove group 1");
+			await waitFor(() => expectErrorAt("Ingredient 3"));
+			click("Remove ingredient 1");
+			await waitFor(() => expectErrorAt("Ingredient 2"));
+		});
+
+		test("keeps the error at its ingredient when a row is inserted", () => {
+			// given
+			renderEditPage(cake);
+			type(screen.getAllByLabelText("Amount")[3], "0");
+
+			// when
+			fireEvent.click(
+				screen.getAllByRole("button", { name: "Add ingredient" })[0],
+			);
+
+			// then
+			expect(
+				within(screen.getByRole("group", { name: "Ingredient 5" })).getByText(
+					"Must be a number greater than 0",
+				),
+			).toBeTruthy();
+			// The new row has not been touched yet.
+			expect(
+				screen.getAllByText("Must be a number greater than 0"),
+			).toHaveLength(1);
+			expect(screen.queryByText("Ingredient is required")).toBeNull();
+		});
+
+		test("keeps the ingredients of a removed group", async () => {
+			// given
+			renderEditPage(cake);
+
+			// when
+			click("Remove group 2");
+
+			// then
+			expect(await saveAndGetGroups()).toEqual([
+				[undefined, salt.ingredientVariantId],
+				["Dough", flour.ingredientVariantId],
+				["Dough", milk.ingredientVariantId],
+				["Dough", sugar.ingredientVariantId],
+			]);
+		});
+
+		test("rejects a name that is already used", () => {
+			// given
+			renderEditPage(cake);
+
+			// when
+			type(screen.getAllByLabelText("Group name")[1], "Dough");
+
+			// then
+			expect(screen.getByText("Group name is already used")).toBeTruthy();
+			expect(button("Save").disabled).toBe(true);
+		});
+	});
+
 	test("shows a save error and keeps the changes", async () => {
 		// given
 		vi.mocked(updateRecipe).mockResolvedValue({

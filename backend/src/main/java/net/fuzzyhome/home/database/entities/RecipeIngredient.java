@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
  * It is either an ingredient or a sub-recipe, so exactly one of {@link #ingredientVariant} and {@link #subRecipe} must
  * be set. The amount of an ingredient is measured in either {@link #unit} or {@link #customUnit}. Exactly one of them
  * must be set. The amount of a sub-recipe is the number of its portions, so neither of them must be set.
+ * Consecutive lines with the same {@link #groupName} form a group. Lines without a group come first.
  */
 @AllArgsConstructor
 @Builder
@@ -55,6 +56,10 @@ public class RecipeIngredient {
     @Column(nullable = false)
     @NonNull
     private Integer sortOrder;
+
+    @Column(length = 100)
+    @Nullable
+    private String groupName;
 
     @Column(nullable = false)
     @NonNull
