@@ -4,12 +4,32 @@ import {
 	getIngredientServingDetail,
 } from "@/entities/ingredients/@x/recipes.ts";
 
-const getRecipeIngredientUnit = ({
-	unit,
+const findRecipeIngredientCustomUnit = ({
 	customUnitId,
 	ingredient,
 }: RecipeIngredientDto) =>
-	unit ?? ingredient.customUnits.find(({ id }) => id === customUnitId)?.name;
+	ingredient.customUnits.find(({ id }) => id === customUnitId);
+
+const getRecipeIngredientUnit = (recipeIngredient: RecipeIngredientDto) =>
+	recipeIngredient.unit ??
+	findRecipeIngredientCustomUnit(recipeIngredient)?.name;
+
+const getFormattedConvertedAmount = (
+	recipeIngredient: RecipeIngredientDto,
+	amount: number,
+) => {
+	if (recipeIngredient.unit !== undefined) return undefined;
+
+	const { customUnitToConversionUnitFactor: factor, conversionUnit } =
+		findRecipeIngredientCustomUnit(recipeIngredient) ?? {};
+	if (factor === undefined || factor <= 0 || conversionUnit === undefined)
+		return undefined;
+
+	return getIngredientServingDetail({
+		servingSize: amount * factor,
+		unit: conversionUnit,
+	}).value;
+};
 
 const getRecipeIngredientDetail = (
 	recipeIngredient: RecipeIngredientDto,
@@ -23,6 +43,11 @@ const getRecipeIngredientDetail = (
 		unit,
 		formattedAmount: getIngredientServingDetail({ servingSize: amount, unit })
 			.value,
+		// The total in the conversion unit, only for custom units with a known conversion.
+		formattedConvertedAmount: getFormattedConvertedAmount(
+			recipeIngredient,
+			amount,
+		),
 		variantDescription: findIngredientVariant(
 			recipeIngredient.ingredient.ingredientVariants,
 			recipeIngredient.ingredientVariantId,

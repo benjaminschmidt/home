@@ -27,8 +27,13 @@ const RecipeIngredientList = ({
 		<List disablePadding sx={{ mx: -1 }}>
 			{recipeIngredients.map((recipeIngredient, index) => {
 				const { ingredient, ingredientVariantId } = recipeIngredient;
-				const { amount, unit, formattedAmount, variantDescription } =
-					getRecipeIngredientDetail(recipeIngredient, scale);
+				const {
+					amount,
+					unit,
+					formattedAmount,
+					formattedConvertedAmount,
+					variantDescription,
+				} = getRecipeIngredientDetail(recipeIngredient, scale);
 
 				return (
 					<ListItem
@@ -53,17 +58,18 @@ const RecipeIngredientList = ({
 								borderRadius: 1,
 							}}
 						>
-							<Typography
-								component="span"
+							<ListItemText
+								primary={formattedAmount}
+								secondary={formattedConvertedAmount}
+								slotProps={{
+									primary: { sx: { fontWeight: "fontWeightBold" } },
+								}}
 								sx={{
-									flexShrink: 0,
+									flex: "none",
 									width: { xs: 96, sm: 128 },
-									fontWeight: "fontWeightBold",
 									overflowWrap: "anywhere",
 								}}
-							>
-								{formattedAmount}
-							</Typography>
+							/>
 							<ListItemText
 								primary={ingredient.name}
 								secondary={variantDescription}

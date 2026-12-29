@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, test } from "vitest";
 import { RecipeDetail } from "@/pages/recipe-display/ui/RecipeDetail.tsx";
 import {
+	customUnitFactory,
 	ingredientFactory,
 	ingredientVariantFactory,
 	recipeFactory,
@@ -99,6 +100,37 @@ describe("RecipeDetail", () => {
 		expect(screen.getByLabelText("Portions")).toHaveProperty("value", "6");
 		expect(container.textContent).toContain("300 gFlour");
 		expect(container.textContent).toContain("Calories≥ 150 kcal");
+	});
+
+	test("shows the converted amount below a custom unit", async () => {
+		// given
+		const customUnit = customUnitFactory.build({
+			name: "medium",
+			customUnitToConversionUnitFactor: 60,
+			conversionUnit: "GRAM",
+		});
+		const onionRecipe = recipeFactory.build({
+			portions: 2,
+			recipeIngredients: [
+				recipeIngredientFactory.build({
+					amount: 1,
+					customUnitId: customUnit.id,
+					ingredient: ingredientFactory.build({
+						name: "Onion",
+						customUnits: [customUnit],
+					}),
+				}),
+			],
+		});
+
+		// when
+		await renderWithRouter(
+			<RecipeDetail recipe={onionRecipe} rawPortions={4} />,
+		);
+
+		// then
+		expect(screen.getByText("2 medium")).toBeTruthy();
+		expect(screen.getByText("120 g")).toBeTruthy();
 	});
 
 	test("links to the ingredient with the scaled serving", async () => {

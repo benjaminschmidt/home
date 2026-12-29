@@ -24,6 +24,49 @@ describe("getRecipeIngredientDetail", () => {
 			unit: "GRAM",
 			formattedAmount: "150 g",
 		});
+		expect(detail.formattedConvertedAmount).toBeUndefined();
+	});
+
+	test("converts the scaled amount of a custom unit", () => {
+		// given
+		const customUnit = customUnitFactory.build({
+			name: "medium",
+			customUnitToConversionUnitFactor: 60,
+			conversionUnit: "GRAM",
+		});
+		const recipeIngredient = recipeIngredientFactory.build({
+			amount: 2,
+			customUnitId: customUnit.id,
+			ingredient: ingredientFactory.build({ customUnits: [customUnit] }),
+		});
+
+		// when
+		const detail = getRecipeIngredientDetail(recipeIngredient, 1.5);
+
+		// then
+		expect(detail).toMatchObject({
+			formattedAmount: "3 medium",
+			formattedConvertedAmount: "180 g",
+		});
+	});
+
+	test.each([
+		{ customUnitToConversionUnitFactor: undefined },
+		{ customUnitToConversionUnitFactor: 0 },
+		{ conversionUnit: undefined },
+	])("omits the converted amount for an unusable conversion %o", (params) => {
+		// given
+		const customUnit = { ...customUnitFactory.build(), ...params };
+		const recipeIngredient = recipeIngredientFactory.build({
+			customUnitId: customUnit.id,
+			ingredient: ingredientFactory.build({ customUnits: [customUnit] }),
+		});
+
+		// when
+		const detail = getRecipeIngredientDetail(recipeIngredient, 1);
+
+		// then
+		expect(detail.formattedConvertedAmount).toBeUndefined();
 	});
 
 	test("resolves a custom unit to its name", () => {
