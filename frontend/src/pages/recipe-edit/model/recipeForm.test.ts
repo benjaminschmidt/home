@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
 	createEmptyRecipeIngredient,
+	createEmptySubRecipe,
 	createRecipeFormDefaultValues,
 	createUnitItems,
 	getIngredientSelection,
@@ -13,6 +14,7 @@ import {
 	ingredientVariantFactory,
 	recipeFactory,
 	recipeIngredientFactory,
+	subRecipeFactory,
 } from "@/shared/testing";
 
 describe("toRecipeWriteRequest", () => {
@@ -58,6 +60,35 @@ describe("toRecipeWriteRequest", () => {
 	});
 });
 
+describe("toRecipeWriteRequest with sub-recipes", () => {
+	test("sends the id and the portions between ingredients", () => {
+		// given
+		const ingredient = recipeIngredientFactory.build({
+			amount: 1,
+			unit: "GRAM",
+		});
+		const subRecipe = subRecipeFactory.build();
+		const recipe = recipeFactory.build({
+			recipeIngredients: [ingredient, { amount: 2.5, subRecipe }, ingredient],
+		});
+
+		// when
+		const request = toRecipeWriteRequest(createRecipeFormDefaultValues(recipe));
+
+		// then
+		const ingredientRequest = {
+			amount: 1,
+			unit: "GRAM",
+			ingredientVariantId: ingredient.ingredientVariantId,
+		};
+		expect(request.recipeIngredients).toStrictEqual([
+			ingredientRequest,
+			{ amount: 2.5, subRecipeId: subRecipe.id },
+			ingredientRequest,
+		]);
+	});
+});
+
 describe("recipeFormSchema", () => {
 	const validValues = { ...createRecipeFormDefaultValues(), name: "Soup" };
 
@@ -78,7 +109,10 @@ describe("recipeFormSchema", () => {
 		// when
 		const result = recipeFormSchema.safeParse({
 			...validValues,
-			recipeIngredients: [createEmptyRecipeIngredient("new-0")],
+			recipeIngredients: [
+				createEmptyRecipeIngredient("new-0"),
+				createEmptySubRecipe("new-1"),
+			],
 			recipeInstructions: [{ key: "new-0", instruction: " " }],
 		});
 
@@ -88,6 +122,8 @@ describe("recipeFormSchema", () => {
 			"recipeIngredients.0.variantId",
 			"recipeIngredients.0.amount",
 			"recipeIngredients.0.unit",
+			"recipeIngredients.1.subRecipe",
+			"recipeIngredients.1.amount",
 			"recipeInstructions.0.instruction",
 		]);
 	});

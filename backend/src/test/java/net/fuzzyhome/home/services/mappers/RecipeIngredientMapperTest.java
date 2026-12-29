@@ -1,12 +1,15 @@
 package net.fuzzyhome.home.services.mappers;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
 import net.fuzzyhome.home.database.entities.Recipe;
 import net.fuzzyhome.home.database.entities.RecipeIngredient;
 import net.fuzzyhome.home.database.enums.GenericUnit;
 import org.instancio.Instancio;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -35,6 +38,7 @@ class RecipeIngredientMapperTest {
         final var recipeIngredient = Instancio.of(RecipeIngredient.class)
             .set(field(RecipeIngredient::getUnit), GenericUnit.CUP)
             .set(field(RecipeIngredient::getCustomUnit), null)
+            .set(field(RecipeIngredient::getSubRecipe), null)
             .create();
         final var ingredientVariant = recipeIngredient.getIngredientVariant();
         final var ingredientDto = Instancio.of(IngredientDto.class).create();
@@ -50,6 +54,7 @@ class RecipeIngredientMapperTest {
         assertThat(result.getCustomUnitId()).isNull();
         assertThat(result.getIngredientVariantId()).isEqualTo(ingredientVariant.getId());
         assertThat(result.getIngredient()).isEqualTo(ingredientDto);
+        assertThat(result.getSubRecipe()).isNull();
     }
 
     @Test
@@ -59,6 +64,7 @@ class RecipeIngredientMapperTest {
         final var recipeIngredient = Instancio.of(RecipeIngredient.class)
             .set(field(RecipeIngredient::getUnit), null)
             .set(field(RecipeIngredient::getCustomUnit), customUnit)
+            .set(field(RecipeIngredient::getSubRecipe), null)
             .create();
 
         // when
@@ -68,6 +74,31 @@ class RecipeIngredientMapperTest {
         assertThat(result.getUnit()).isNull();
         assertThat(result.getCustomUnitId()).isNotNull()
             .isEqualTo(customUnit.getId());
+    }
+
+    @Test
+    void maps_nested_sub_recipes_to_dto() {
+        // given
+        final var stock = createSubRecipe("Stock", List.of());
+        final var sauce = createSubRecipe("Sauce", List.of(createSubRecipeLine(0.5, stock)));
+
+        // when
+        final var result = recipeIngredientMapper.mapRecipeIngredientToDto(createSubRecipeLine(2.0, sauce));
+
+        // then
+        assertThat(result.getAmount()).isEqualTo(2.0);
+        assertThat(result.getUnit()).isNull();
+        assertThat(result.getCustomUnitId()).isNull();
+        assertThat(result.getIngredientVariantId()).isNull();
+        assertThat(result.getIngredient()).isNull();
+        final var sauceDto = Objects.requireNonNull(result.getSubRecipe());
+        assertThat(sauceDto.getId()).isEqualTo(sauce.getId());
+        assertThat(sauceDto.getName()).isEqualTo("Sauce");
+        assertThat(sauceDto.getPortions()).isEqualTo(sauce.getPortions());
+        assertThat(sauceDto.getRecipeIngredients()).singleElement().satisfies(line -> {
+            assertThat(line.getAmount()).isEqualTo(0.5);
+            assertThat(Objects.requireNonNull(line.getSubRecipe()).getName()).isEqualTo("Stock");
+        });
     }
 
     @Test
@@ -86,7 +117,8 @@ class RecipeIngredientMapperTest {
             recipe,
             3,
             ingredientVariant,
-            customUnit
+            customUnit,
+            null
         );
 
         // then
@@ -97,5 +129,45 @@ class RecipeIngredientMapperTest {
         assertThat(result.getUnit()).isEqualTo(GenericUnit.LITER);
         assertThat(result.getCustomUnit()).isSameAs(customUnit);
         assertThat(result.getIngredientVariant()).isSameAs(ingredientVariant);
+        assertThat(result.getSubRecipe()).isNull();
+    }
+
+    @Test
+    void maps_write_request_to_sub_recipe() {
+        // given
+        final var subRecipe = createSubRecipe("Sauce", List.of());
+        final var request = RecipeIngredientWriteRequest.builder().amount(2.5).subRecipeId(subRecipe.getId()).build();
+
+        // when
+        final var result = recipeIngredientMapper.mapWriteRequestToRecipeIngredient(
+            request,
+            Instancio.of(Recipe.class).create(),
+            1,
+            null,
+            null,
+            subRecipe
+        );
+
+        // then
+        assertThat(result.getAmount()).isEqualTo(2.5);
+        assertThat(result.getUnit()).isNull();
+        assertThat(result.getIngredientVariant()).isNull();
+        assertThat(result.getSubRecipe()).isSameAs(subRecipe);
+    }
+
+    @NonNull
+    private Recipe createSubRecipe(@NonNull final String name, @NonNull final List<RecipeIngredient> lines) {
+        return Recipe.builder()
+            .id(UUID.randomUUID())
+            .name(name)
+            .portions(4)
+            .favorite(false)
+            .recipeIngredients(lines)
+            .build();
+    }
+
+    @NonNull
+    private RecipeIngredient createSubRecipeLine(final double amount, @NonNull final Recipe subRecipe) {
+        return RecipeIngredient.builder().sortOrder(1).amount(amount).subRecipe(subRecipe).build();
     }
 }

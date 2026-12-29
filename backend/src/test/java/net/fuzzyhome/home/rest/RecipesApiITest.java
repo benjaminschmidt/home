@@ -80,9 +80,11 @@ class RecipesApiITest {
 
     /**
      * The database is shared with other tests, which cannot delete ingredients that are used in recipes.
+     * Recipes can refer to each other, so these references have to be removed first.
      */
     @AfterEach
     void cleanUp() {
+        jdbcTemplate.update("DELETE FROM recipe_ingredient WHERE sub_recipe_id IS NOT NULL");
         recipeRepository.deleteAll();
         ingredientRepository.deleteAll();
     }
@@ -250,6 +252,103 @@ class RecipesApiITest {
         assertThat(fetch(created.getId())).isEqualTo(created);
     }
 
+    @Test
+    void createRecipeWithSubRecipes() {
+        // given
+        final var stock = create(recipeRequest("Stock", List.of(withUnit(milk, 1.0))));
+        final var sauce = create(recipeRequest("Sauce", List.of(withSubRecipe(stock, 0.5))));
+
+        // when
+        final var created = create(recipeRequest(
+            "Lasagne",
+            List.of(withUnit(flour, 200.0), withSubRecipe(sauce, 2.5), withUnit(milk, 5.0), withSubRecipe(sauce, 1.0))
+        ));
+
+        // then
+        final var lines = fetch(created.getId()).getRecipeIngredients();
+        assertThat(lines).isEqualTo(created.getRecipeIngredients());
+        assertThat(lines).extracting(RecipeIngredientDto::getAmount).containsExactly(200.0, 2.5, 5.0, 1.0);
+        assertThat(lines.get(0).getSubRecipe()).isNull();
+        assertThat(lines.get(1).getIngredient()).isNull();
+        final var sauceDto = Objects.requireNonNull(lines.get(1).getSubRecipe());
+        assertThat(sauceDto.getId()).isEqualTo(sauce.getId());
+        assertThat(sauceDto.getPortions()).isEqualTo(4);
+        assertThat(sauceDto.getRecipeIngredients()).isEqualTo(sauce.getRecipeIngredients());
+    }
+
+    @Test
+    void createRecipeRejectsInvalidSubRecipe() {
+        final var subRecipeId = UUID.randomUUID();
+        final var withUnit = subRecipeLine(subRecipeId, 1.0);
+        withUnit.setUnit(GenericUnitDto.GRAM);
+        final var withVariant = subRecipeLine(subRecipeId, 1.0);
+        withVariant.setIngredientVariantId(variantId(milk));
+
+        assertIngredientRejected(subRecipeLine(subRecipeId, 1.0));
+        assertIngredientRejected(withUnit);
+        assertIngredientRejected(withVariant);
+        assertIngredientRejected(RecipeIngredientWriteRequest.builder().amount(1.0).build());
+    }
+
+    @SneakyThrows
+    @Test
+    void updateRecipeRejectsCycles() {
+        // given
+        final var stock = create(recipeRequest("Stock", List.of(withUnit(milk, 1.0))));
+        final var sauce = create(recipeRequest("Sauce", List.of(withSubRecipe(stock, 1.0))));
+        final var lasagne = create(recipeRequest("Lasagne", List.of(withSubRecipe(sauce, 1.0))));
+
+        for (final var subRecipe : List.of(stock, sauce, lasagne)) {
+            // when
+            final var response = performUpdate(
+                stock.getId(),
+                recipeRequest("Stock", List.of(withSubRecipe(subRecipe, 1.0)))
+            );
+
+            // then
+            response.andExpect(status().isBadRequest());
+            assertThat(response.andReturn().getResponse().getContentAsString()).contains("must not contain itself");
+            assertThat(fetch(stock.getId())).isEqualTo(stock);
+        }
+    }
+
+    @Test
+    void updateRecipeAcceptsSharedSubRecipe() {
+        // given
+        final var stock = create(recipeRequest("Stock", List.of()));
+        final var sauce = create(recipeRequest("Sauce", List.of(withSubRecipe(stock, 1.0))));
+        final var lasagne = create(recipeRequest("Lasagne", List.of(withSubRecipe(sauce, 1.0))));
+
+        // when
+        final var updated = update(
+            lasagne.getId(),
+            recipeRequest("Lasagne", List.of(withSubRecipe(stock, 1.0), withSubRecipe(sauce, 1.0)))
+        );
+
+        // then
+        assertThat(updated.getRecipeIngredients())
+            .extracting(line -> Objects.requireNonNull(line.getSubRecipe()).getName())
+            .containsExactly("Stock", "Sauce");
+    }
+
+    @SneakyThrows
+    @Test
+    void deletingUsedRecipeIsRejected() {
+        // given
+        final var sauce = create(recipeRequest("Sauce", List.of()));
+        final var pasta = create(recipeRequest("Pasta", List.of(withSubRecipe(sauce, 1.0), withSubRecipe(sauce, 2.0))));
+
+        // when
+        final var response = mockMvc.perform(delete("/recipes/{recipeId}", sauce.getId()));
+
+        // then
+        response.andExpect(status().isBadRequest());
+        assertThat(response.andReturn().getResponse().getContentAsString())
+            .contains("The recipe is used in other recipes: Pasta\"");
+        mockMvc.perform(delete("/recipes/{recipeId}", pasta.getId())).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/recipes/{recipeId}", sauce.getId())).andExpect(status().isNoContent());
+    }
+
     @SneakyThrows
     @Test
     void unknownRecipeIsNotFound() {
@@ -329,6 +428,28 @@ class RecipesApiITest {
         assertThat(queriesForSixRecipes).isPositive().isEqualTo(queriesForOneRecipe);
     }
 
+    @Test
+    void listRecipesWithSubRecipesNeedsConstantNumberOfQueries() {
+        // given
+        createRecipeWithOwnSubRecipe(0);
+        final var queriesForOneSubRecipe = countQueriesOfList(2);
+        IntStream.range(1, 6).forEach(this::createRecipeWithOwnSubRecipe);
+
+        // when
+        final var queriesForSixSubRecipes = countQueriesOfList(12);
+
+        // then
+        assertThat(queriesForSixSubRecipes).isPositive().isEqualTo(queriesForOneSubRecipe);
+    }
+
+    private void createRecipeWithOwnSubRecipe(final int number) {
+        final var subRecipe = create(recipeRequest(
+            "Sub-recipe " + number,
+            List.of(withUnit(createIngredient("Ingredient " + number), 1.0))
+        ));
+        create(recipeRequest("Recipe " + number, List.of(withSubRecipe(subRecipe, 1.0))));
+    }
+
     private void createRecipeWithOwnIngredients(final int number) {
         create(recipeRequest(
             "Recipe " + number,
@@ -392,6 +513,16 @@ class RecipesApiITest {
     @NonNull
     private RecipeIngredientWriteRequest withCustomUnit(@NonNull final Ingredient ingredient, final double amount) {
         return line(variantId(ingredient), amount, null, customUnitId(ingredient));
+    }
+
+    @NonNull
+    private RecipeIngredientWriteRequest withSubRecipe(@NonNull final RecipeDto subRecipe, final double portions) {
+        return subRecipeLine(subRecipe.getId(), portions);
+    }
+
+    @NonNull
+    private RecipeIngredientWriteRequest subRecipeLine(@NonNull final UUID subRecipeId, final double portions) {
+        return RecipeIngredientWriteRequest.builder().subRecipeId(subRecipeId).amount(portions).build();
     }
 
     @NonNull

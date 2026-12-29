@@ -81,6 +81,12 @@ delete:
   responses:
     '204':
       description: Recipe successfully deleted
+    '400':
+      description: Recipe is used in other recipes
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/errors/ErrorDto.yaml'
     '500':
       description: Unexpected server error
       content:

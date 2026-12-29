@@ -12,6 +12,7 @@ import {
 	createRecipe,
 	deleteRecipe,
 	listIngredients,
+	listRecipes,
 	updateRecipe,
 } from "home-api";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -22,6 +23,7 @@ import {
 	ingredientVariantFactory,
 	recipeFactory,
 	recipeIngredientFactory,
+	subRecipeFactory,
 } from "@/shared/testing";
 
 vi.mock("home-api", async () => {
@@ -31,6 +33,7 @@ vi.mock("home-api", async () => {
 		createRecipe: vi.fn(),
 		deleteRecipe: vi.fn(),
 		listIngredients: vi.fn(),
+		listRecipes: vi.fn(),
 		updateRecipe: vi.fn(),
 	};
 });
@@ -354,6 +357,102 @@ describe("EditRecipePage", () => {
 		).toStrictEqual([
 			{ amount: 3, unit: "GRAM", ingredientVariantId: defaultVariant.id },
 		]);
+	});
+
+	test("adds a sub-recipe but offers no recipe that contains the edited one", async () => {
+		// given
+		const guacamole = recipeFactory.build({ name: "Guacamole" });
+		const brunch = recipeFactory.build({
+			name: "Brunch",
+			recipeIngredients: [{ amount: 1, subRecipe: recipe }],
+		});
+		vi.mocked(listRecipes).mockResolvedValue({
+			...responseContext,
+			data: [brunch, guacamole, recipe],
+			error: undefined,
+		});
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: recipe,
+			error: undefined,
+		});
+		renderEditPage();
+
+		// when
+		click("Add recipe");
+		const row = within(screen.getByRole("group", { name: "Recipe 3" }));
+		row.getByLabelText("Recipe").focus();
+		fireEvent.mouseDown(row.getByLabelText("Recipe"));
+		const option = await screen.findByRole("option", { name: "Guacamole" });
+
+		// then
+		for (const name of ["Brunch", "Pancakes"]) {
+			expect(
+				screen.getByRole("option", { name }).getAttribute("aria-disabled"),
+			).toBe("true");
+		}
+
+		// when
+		fireEvent.click(option);
+		type(row.getByLabelText("Portions"), "1.5");
+		click("Move recipe 3 up");
+		click("Save");
+
+		// then
+		await waitFor(() => expect(updateRecipe).toHaveBeenCalledOnce());
+		expect(
+			vi.mocked(updateRecipe).mock.calls[0][0].body.recipeIngredients,
+		).toStrictEqual([
+			{
+				amount: 100,
+				unit: "GRAM",
+				ingredientVariantId: flour.ingredientVariantId,
+			},
+			{ amount: 1.5, subRecipeId: guacamole.id },
+			{
+				amount: 200,
+				unit: "MILLILITER",
+				ingredientVariantId: milk.ingredientVariantId,
+			},
+		]);
+	});
+
+	test("moves and removes sub-recipes between ingredients", () => {
+		// given
+		// The section of the form has the same label as the pickers.
+		const pickedRecipes = () =>
+			screen
+				.queryAllByRole<HTMLInputElement>("combobox", { name: "Recipe" })
+				.map(({ value }) => value);
+		renderEditPage(
+			recipeFactory.build({
+				recipeIngredients: [
+					{ amount: 2, subRecipe: subRecipeFactory.build({ name: "Pesto" }) },
+					flour,
+				],
+			}),
+		);
+		expect(pickedRecipes()).toEqual(["Pesto"]);
+
+		// when
+		click("Move recipe 1 down");
+
+		// then
+		expect(
+			screen
+				.getAllByRole("group", { name: /^(Ingredient|Recipe) \d$/ })
+				.map((row) => row.getAttribute("aria-label")),
+		).toEqual(["Ingredient 1", "Recipe 2"]);
+		expect(pickedRecipes()).toEqual(["Pesto"]);
+		expect(values("Ingredient")).toEqual(["Flour"]);
+
+		// when
+		click("Remove ingredient 1");
+
+		// then
+		expect(pickedRecipes()).toEqual(["Pesto"]);
+		expect(values("Ingredient")).toEqual([]);
+		expect(button("Save").disabled).toBe(false);
 	});
 
 	test("shows a save error and keeps the changes", async () => {

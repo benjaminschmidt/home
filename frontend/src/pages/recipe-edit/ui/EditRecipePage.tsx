@@ -188,7 +188,11 @@ const EditRecipePageContent = (props: EditRecipePageProps) => {
 					</Section>
 
 					<Section title="Ingredients">
-						<RecipeIngredientFields form={form} disabled={isSubmitting} />
+						<RecipeIngredientFields
+							form={form}
+							disabled={isSubmitting}
+							recipeId={recipeDto?.id}
+						/>
 					</Section>
 
 					<Section title="Instructions">

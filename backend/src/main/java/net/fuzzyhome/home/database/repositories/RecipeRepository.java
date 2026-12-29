@@ -1,5 +1,6 @@
 package net.fuzzyhome.home.database.repositories;
 
+import java.util.List;
 import java.util.UUID;
 import net.fuzzyhome.home.database.entities.Recipe;
 import org.jspecify.annotations.NonNull;
@@ -10,4 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface RecipeRepository extends JpaRepository<@NonNull Recipe, @NonNull UUID> {
     @NonNull
     Page<Recipe> findByNameContainingIgnoreCase(@NonNull final String search, @NonNull final Pageable pageable);
+
+    @NonNull
+    List<Recipe> findDistinctByRecipeIngredientsSubRecipeIdOrderByName(@NonNull final UUID subRecipeId);
 }

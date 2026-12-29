@@ -3,8 +3,114 @@ import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import Typography from "@mui/material/Typography";
 import type { RecipeIngredientDto } from "home-api";
-import { getRecipeIngredientDetail } from "@/entities/recipes";
+import {
+	getRecipeIngredientDetail,
+	getRecipeLine,
+	getSubRecipeDetail,
+} from "@/entities/recipes";
 import { RouterListItemButton } from "@/shared/ui/router";
+
+const buttonSx = {
+	alignItems: "baseline",
+	gap: 2,
+	px: 1,
+	py: 0.5,
+	borderRadius: 1,
+};
+
+type LineContentProps = {
+	amount: string;
+	convertedAmount?: string;
+	name: string;
+	description?: string;
+};
+
+const LineContent = ({
+	amount,
+	convertedAmount,
+	name,
+	description,
+}: LineContentProps) => (
+	<>
+		<ListItemText
+			primary={amount}
+			secondary={convertedAmount}
+			slotProps={{
+				primary: { sx: { fontWeight: "fontWeightBold" } },
+			}}
+			sx={{
+				flex: "none",
+				width: { xs: 96, sm: 128 },
+				overflowWrap: "anywhere",
+			}}
+		/>
+		<ListItemText
+			primary={name}
+			secondary={description}
+			sx={{ overflowWrap: "anywhere" }}
+		/>
+	</>
+);
+
+type RecipeIngredientListItemProps = {
+	recipeIngredient: RecipeIngredientDto;
+	scale: number;
+};
+
+const RecipeIngredientListItem = ({
+	recipeIngredient,
+	scale,
+}: RecipeIngredientListItemProps) => {
+	const line = getRecipeLine(recipeIngredient);
+
+	if (line.type === "subRecipe") {
+		const { portions, formattedAmount } = getSubRecipeDetail(line, scale);
+
+		return (
+			<RouterListItemButton
+				to="/recipes/$id"
+				params={{ id: line.subRecipe.id }}
+				search={{ portions }}
+				sx={buttonSx}
+			>
+				<LineContent
+					amount={formattedAmount}
+					name={line.subRecipe.name}
+					description="Recipe"
+				/>
+			</RouterListItemButton>
+		);
+	}
+
+	const {
+		amount,
+		unit,
+		formattedAmount,
+		formattedConvertedAmount,
+		variantDescription,
+	} = getRecipeIngredientDetail(line, scale);
+
+	return (
+		<RouterListItemButton
+			to="/ingredients/$id"
+			params={{ id: line.ingredient.id }}
+			search={{
+				variantId: line.ingredientVariantId,
+				// Without a known unit, the amount would be read in the unit of the variant.
+				servingSize: unit !== undefined ? amount : undefined,
+				unit,
+			}}
+			sx={buttonSx}
+		>
+			<LineContent
+				amount={formattedAmount}
+				convertedAmount={formattedConvertedAmount}
+				name={line.ingredient.name}
+				description={variantDescription}
+			/>
+		</RouterListItemButton>
+	);
+};
 
 type RecipeIngredientListProps = {
 	recipeIngredients: RecipeIngredientDto[];
@@ -25,60 +131,18 @@ const RecipeIngredientList = ({
 
 	return (
 		<List disablePadding sx={{ mx: -1 }}>
-			{recipeIngredients.map((recipeIngredient, index) => {
-				const { ingredient, ingredientVariantId } = recipeIngredient;
-				const {
-					amount,
-					unit,
-					formattedAmount,
-					formattedConvertedAmount,
-					variantDescription,
-				} = getRecipeIngredientDetail(recipeIngredient, scale);
-
-				return (
-					<ListItem
-						// biome-ignore lint/suspicious/noArrayIndexKey: The same ingredient can occur multiple times and the list is static.
-						key={index}
-						disablePadding
-					>
-						<RouterListItemButton
-							to="/ingredients/$id"
-							params={{ id: ingredient.id }}
-							search={{
-								variantId: ingredientVariantId,
-								// Without a known unit, the amount would be read in the unit of the variant.
-								servingSize: unit !== undefined ? amount : undefined,
-								unit,
-							}}
-							sx={{
-								alignItems: "baseline",
-								gap: 2,
-								px: 1,
-								py: 0.5,
-								borderRadius: 1,
-							}}
-						>
-							<ListItemText
-								primary={formattedAmount}
-								secondary={formattedConvertedAmount}
-								slotProps={{
-									primary: { sx: { fontWeight: "fontWeightBold" } },
-								}}
-								sx={{
-									flex: "none",
-									width: { xs: 96, sm: 128 },
-									overflowWrap: "anywhere",
-								}}
-							/>
-							<ListItemText
-								primary={ingredient.name}
-								secondary={variantDescription}
-								sx={{ overflowWrap: "anywhere" }}
-							/>
-						</RouterListItemButton>
-					</ListItem>
-				);
-			})}
+			{recipeIngredients.map((recipeIngredient, index) => (
+				<ListItem
+					// biome-ignore lint/suspicious/noArrayIndexKey: The same ingredient can occur multiple times and the list is static.
+					key={index}
+					disablePadding
+				>
+					<RecipeIngredientListItem
+						recipeIngredient={recipeIngredient}
+						scale={scale}
+					/>
+				</ListItem>
+			))}
 		</List>
 	);
 };

@@ -1,4 +1,4 @@
-import type { IngredientDto } from "home-api";
+import type { IngredientDto, SubRecipeDto } from "home-api";
 import { z } from "zod";
 
 const NO_SELECTION = "";
@@ -29,7 +29,8 @@ const amountSchema = z.string().transform((draftAmount, context) => {
 	return amount;
 });
 
-const recipeIngredientSchema = z.object({
+const ingredientRowSchema = z.object({
+	type: z.literal("ingredient"),
 	key: z.string(),
 	ingredient: z
 		.custom<IngredientDto>()
@@ -39,6 +40,24 @@ const recipeIngredientSchema = z.object({
 	amount: amountSchema,
 	unit: z.string().min(1, "Unit is required"),
 });
+
+// Only what the form needs, because its field paths cannot be derived from the recursive SubRecipeDto.
+type PickedRecipe = Pick<SubRecipeDto, "id" | "name">;
+
+const subRecipeRowSchema = z.object({
+	type: z.literal("subRecipe"),
+	key: z.string(),
+	subRecipe: z
+		.custom<PickedRecipe>()
+		.nullable()
+		.refine((subRecipe) => subRecipe !== null, "Recipe is required"),
+	amount: amountSchema,
+});
+
+const recipeIngredientSchema = z.discriminatedUnion("type", [
+	ingredientRowSchema,
+	subRecipeRowSchema,
+]);
 
 const recipeInstructionSchema = z.object({
 	key: z.string(),
@@ -54,13 +73,16 @@ const recipeFormSchema = z.object({
 });
 
 type RecipeFormValues = z.input<typeof recipeFormSchema>;
-type RecipeIngredientFormValues = RecipeFormValues["recipeIngredients"][number];
+type IngredientRowFormValues = z.input<typeof ingredientRowSchema>;
+type SubRecipeRowFormValues = z.input<typeof subRecipeRowSchema>;
 type RecipeInstructionFormValues =
 	RecipeFormValues["recipeInstructions"][number];
 
 export type {
+	IngredientRowFormValues,
+	PickedRecipe,
 	RecipeFormValues,
-	RecipeIngredientFormValues,
 	RecipeInstructionFormValues,
+	SubRecipeRowFormValues,
 };
 export { NO_SELECTION, recipeFormSchema };

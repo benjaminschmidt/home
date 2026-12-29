@@ -1,8 +1,12 @@
 title: RecipeIngredientDto
 type: object
-description: "The amount is measured in either 'unit' or the custom unit with 'customUnitId'. Exactly one of them is set."
+description: >-
+  Either an ingredient or a sub-recipe. For an ingredient, 'ingredientVariantId'
+  and 'ingredient' are set and the amount is measured in either 'unit' or the
+  custom unit with 'customUnitId'. For a sub-recipe, only 'subRecipe' is set and
+  the amount is the number of its portions.
 required: [
-  "amount", "ingredientVariantId", "ingredient"
+  "amount"
 ]
 properties:
   amount:
@@ -22,3 +26,5 @@ properties:
     description: "Refers to one of the variants of 'ingredient'."
   ingredient:
     $ref: '../ingredients/IngredientDto.yaml'
+  subRecipe:
+    $ref: './SubRecipeDto.yaml'

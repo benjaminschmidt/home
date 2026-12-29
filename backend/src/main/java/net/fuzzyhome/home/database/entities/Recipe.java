@@ -24,6 +24,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 @AllArgsConstructor
+@BatchSize(size = 100)
 @Builder
 @Entity
 @Getter

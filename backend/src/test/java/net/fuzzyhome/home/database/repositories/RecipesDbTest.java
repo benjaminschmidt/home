@@ -132,7 +132,7 @@ class RecipesDbTest {
     void ingredient_with_generic_and_custom_unit_is_rejected() {
         assertSaveViolates(
             createRecipe(List.of(createIngredient(1, 1.0, GenericUnit.GRAM, customUnit)), List.of()),
-            "check_recipeingredient_exactly_one_unit"
+            "check_recipeingredient_unit"
         );
     }
 
@@ -140,8 +140,75 @@ class RecipesDbTest {
     void ingredient_without_unit_is_rejected() {
         assertSaveViolates(
             createRecipe(List.of(createIngredient(1, 1.0, null, null)), List.of()),
-            "check_recipeingredient_exactly_one_unit"
+            "check_recipeingredient_unit"
         );
+    }
+
+    @Test
+    void ingredient_with_variant_and_sub_recipe_is_rejected() {
+        // given
+        final var line = createIngredient(1, 1.0, GenericUnit.GRAM, null);
+        line.setSubRecipe(saveSubRecipe());
+
+        // when / then
+        assertSaveViolates(
+            createRecipe(List.of(line), List.of()),
+            "check_recipeingredient_variant_or_sub_recipe"
+        );
+    }
+
+    @Test
+    void ingredient_without_variant_and_sub_recipe_is_rejected() {
+        assertSaveViolates(
+            createRecipe(List.of(createSubRecipeLine(null)), List.of()),
+            "check_recipeingredient_variant_or_sub_recipe"
+        );
+    }
+
+    @Test
+    void sub_recipe_with_unit_is_rejected() {
+        // given
+        final var line = createSubRecipeLine(saveSubRecipe());
+        line.setUnit(GenericUnit.GRAM);
+
+        // when / then
+        assertSaveViolates(createRecipe(List.of(line), List.of()), "check_recipeingredient_unit");
+    }
+
+    @Test
+    void recipe_cannot_be_its_own_sub_recipe() {
+        // given
+        final var line = createSubRecipeLine(null);
+        final var recipe = createRecipe(List.of(line), List.of());
+        line.setSubRecipe(recipe);
+
+        // when / then
+        assertSaveViolates(recipe, "check_recipeingredient_not_own_sub_recipe");
+    }
+
+    @Test
+    void recipe_used_as_sub_recipe_is_found_and_cannot_be_deleted() {
+        // given
+        final var subRecipe = saveSubRecipe();
+        final var subRecipeId = Objects.requireNonNull(subRecipe.getId());
+        final var recipe = recipeRepository.saveAndFlush(createRecipe(
+            List.of(createSubRecipeLine(subRecipe), createIngredient(2, 1.0, GenericUnit.GRAM, null)),
+            List.of()
+        ));
+        entityManager.clear();
+
+        // when
+        final var usages = recipeRepository.findDistinctByRecipeIngredientsSubRecipeIdOrderByName(subRecipeId);
+        entityManager.clear();
+        final var exception = catchException(() -> {
+            recipeRepository.deleteById(subRecipeId);
+            recipeRepository.flush();
+        });
+
+        // then
+        assertThat(usages).containsExactly(recipe);
+        assertThat(exception).isInstanceOf(DataIntegrityViolationException.class)
+            .hasMessageContaining("fk_recipeingredient_on_subrecipe");
     }
 
     @Test
@@ -304,6 +371,18 @@ class RecipesDbTest {
             .customUnit(customUnit)
             .ingredientVariant(ingredientVariant)
             .build();
+    }
+
+    @NonNull
+    private RecipeIngredient createSubRecipeLine(@Nullable final Recipe subRecipe) {
+        return RecipeIngredient.builder().sortOrder(1).amount(1.0).subRecipe(subRecipe).build();
+    }
+
+    @NonNull
+    private Recipe saveSubRecipe() {
+        return recipeRepository.saveAndFlush(
+            Recipe.builder().name("Frosting").portions(2).favorite(false).build()
+        );
     }
 
     @NonNull

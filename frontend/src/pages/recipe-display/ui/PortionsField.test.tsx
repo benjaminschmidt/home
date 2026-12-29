@@ -4,7 +4,7 @@ import { PortionsField } from "@/pages/recipe-display/ui/PortionsField.tsx";
 
 afterEach(cleanup);
 
-const errorMessage = "Portions must be a whole number greater than 0";
+const errorMessage = "Portions must be a number greater than 0";
 
 const renderAndChange = (value: string) => {
 	const onPortionsChange = vi.fn();

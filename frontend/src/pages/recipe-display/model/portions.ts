@@ -5,10 +5,10 @@ const portionsSchema = z.string().transform((draftPortions, context) => {
 	if (trimmedPortions === "") return undefined;
 
 	const portions = Number(trimmedPortions);
-	if (!Number.isSafeInteger(portions) || portions <= 0) {
+	if (!Number.isFinite(portions) || portions <= 0) {
 		context.addIssue({
 			code: "custom",
-			message: "Portions must be a whole number greater than 0",
+			message: "Portions must be a number greater than 0",
 		});
 		return z.NEVER;
 	}
@@ -16,4 +16,8 @@ const portionsSchema = z.string().transform((draftPortions, context) => {
 	return portions;
 });
 
-export { portionsSchema };
+// Portions of a sub-recipe can have many decimals after scaling. Tiny values are kept, because 0 is not valid.
+const formatPortions = (portions: number) =>
+	(Math.round(portions * 100) / 100 || portions).toString();
+
+export { formatPortions, portionsSchema };

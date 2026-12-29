@@ -1,6 +1,9 @@
 import InputAdornment from "@mui/material/InputAdornment";
 import { useState } from "react";
-import { portionsSchema } from "@/pages/recipe-display/model/portions.ts";
+import {
+	formatPortions,
+	portionsSchema,
+} from "@/pages/recipe-display/model/portions.ts";
 import { ResetButton } from "@/shared/ui/button";
 import { TextField } from "@/shared/ui/form";
 
@@ -15,28 +18,28 @@ const PortionsField = ({
 	defaultPortions,
 	onPortionsChange,
 }: PortionsFieldProps) => {
-	const [draft, setDraft] = useState(portions.toString());
+	const [draft, setDraft] = useState(formatPortions(portions));
 	const errorMessage =
 		portionsSchema.safeParse(draft).error?.issues[0]?.message;
 
 	return (
 		<TextField
 			label="Portions"
-			inputMode="numeric"
+			inputMode="decimal"
 			value={draft}
 			handleChange={(nextDraft) => {
 				setDraft(nextDraft);
 				const parsedPortions = portionsSchema.safeParse(nextDraft);
 				if (parsedPortions.success) onPortionsChange?.(parsedPortions.data);
 			}}
-			handleBlur={() => setDraft(portions.toString())}
+			handleBlur={() => setDraft(formatPortions(portions))}
 			errorMessage={errorMessage}
 			endAdornment={
 				<InputAdornment position="end">
 					<ResetButton
 						disabled={portions === defaultPortions}
 						onClick={() => {
-							setDraft(defaultPortions.toString());
+							setDraft(formatPortions(defaultPortions));
 							onPortionsChange?.(undefined);
 						}}
 					/>

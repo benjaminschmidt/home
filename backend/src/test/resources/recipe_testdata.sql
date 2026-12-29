@@ -112,6 +112,27 @@ FROM (VALUES
          LEFT JOIN ingredient_variant v ON v.ingredient_id = i.id AND v.description = line.variant
          LEFT JOIN custom_unit c ON c.ingredient_id = i.id AND c.name = line.custom_unit;
 
+-- Sub-recipe between ingredients
+INSERT INTO recipe (id, name, portions)
+VALUES (gen_random_uuid(), 'Guacamole', 4),
+       (gen_random_uuid(), 'Chicken Rice Bowl with Guacamole', 2);
+
+INSERT INTO recipe_ingredient (id, recipe_id, ingredient_variant_id, sub_recipe_id, sort_order, amount, unit, custom_unit_id)
+SELECT gen_random_uuid(), r.id, v.id, s.id, line.sort_order, line.amount, line.unit, c.id
+FROM (VALUES
+          ('Guacamole', 1, 'Avocado', 'Hass, Raw', NULL, 2, NULL, 'Medium Fruit'),
+          ('Guacamole', 2, 'Yellow Onion', 'Raw, Chopped', NULL, 40, 'GRAM', NULL),
+          ('Guacamole', 3, 'Sea Salt', 'Fine Grain', NULL, 0.5, 'TEASPOON', NULL),
+          ('Chicken Rice Bowl with Guacamole', 1, 'Brown Rice', 'Long Grain, Dry', NULL, 150, 'GRAM', NULL),
+          ('Chicken Rice Bowl with Guacamole', 2, NULL, NULL, 'Guacamole', 2, NULL, NULL),
+          ('Chicken Rice Bowl with Guacamole', 3, 'Chicken Breast', 'Cooked, Grilled', NULL, 300, 'GRAM', NULL)
+     ) AS line (recipe, sort_order, ingredient, variant, sub_recipe, amount, unit, custom_unit)
+         LEFT JOIN recipe r ON r.name = line.recipe
+         LEFT JOIN recipe s ON s.name = line.sub_recipe
+         LEFT JOIN ingredient i ON i.name = line.ingredient
+         LEFT JOIN ingredient_variant v ON v.ingredient_id = i.id AND v.description = line.variant
+         LEFT JOIN custom_unit c ON c.ingredient_id = i.id AND c.name = line.custom_unit;
+
 INSERT INTO recipe_instruction (id, recipe_id, step_number, instruction)
 SELECT gen_random_uuid(), r.id, step.step_number, step.instruction
 FROM (VALUES
@@ -141,6 +162,11 @@ FROM (VALUES
 
           ('Black Bean Quinoa Salad', 1, 'Dice the avocado.'),
           ('Black Bean Quinoa Salad', 2, 'Toss all ingredients together and serve.'),
+
+          ('Guacamole', 1, 'Mash the avocados and stir in the onion and salt.'),
+
+          ('Chicken Rice Bowl with Guacamole', 1, 'Cook the rice and slice the chicken.'),
+          ('Chicken Rice Bowl with Guacamole', 2, 'Serve both with the guacamole.'),
 
           ('Creamy Spinach Pasta', 1, 'Cook the pasta in salted water. Keep a cup of the cooking water.'),
           ('Creamy Spinach Pasta', 2, 'Cook the garlic and spinach in a pan until the spinach is wilted.'),

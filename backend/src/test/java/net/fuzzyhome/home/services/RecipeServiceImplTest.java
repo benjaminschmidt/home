@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fuzzyhome.home.database.entities.CustomUnit;
 import net.fuzzyhome.home.database.entities.IngredientVariant;
 import net.fuzzyhome.home.database.entities.Recipe;
@@ -122,10 +123,10 @@ class RecipeServiceImplTest {
         when(ingredientVariantRepository.findAllById(any())).thenReturn(List.of(ingredientVariant));
         when(customUnitRepository.findAllById(any())).thenReturn(List.of(customUnit));
         when(recipeIngredientMapper.mapWriteRequestToRecipeIngredient(
-            genericUnitRequest, recipe, 1, ingredientVariant, null
+            genericUnitRequest, recipe, 1, ingredientVariant, null, null
         )).thenReturn(ingredients.get(0));
         when(recipeIngredientMapper.mapWriteRequestToRecipeIngredient(
-            customUnitRequest, recipe, 2, ingredientVariant, customUnit
+            customUnitRequest, recipe, 2, ingredientVariant, customUnit, null
         )).thenReturn(ingredients.get(1));
         when(recipeInstructionMapper.mapWriteRequestToRecipeInstruction(instructionRequests.get(0), recipe, 1))
             .thenReturn(instructions.get(0));
@@ -220,6 +221,47 @@ class RecipeServiceImplTest {
     }
 
     @Test
+    void create_rejects_unknown_sub_recipe() {
+        // given
+        final var subRecipeId = UUID.randomUUID();
+        when(recipeRepository.findAllById(any())).thenReturn(List.of());
+
+        // when / then
+        assertCreateRejected(
+            createSubRecipeRequest(subRecipeId),
+            "Sub-recipe not found for id: " + subRecipeId
+        );
+    }
+
+    @Test
+    void create_rejects_sub_recipe_with_unit() {
+        // given
+        final var ingredientRequest = createSubRecipeRequest(UUID.randomUUID());
+        ingredientRequest.setUnit(GenericUnitDto.GRAM);
+
+        // when / then
+        assertCreateRejected(ingredientRequest, "must not have a unit");
+    }
+
+    @Test
+    void create_rejects_ingredient_variant_with_sub_recipe() {
+        // given
+        final var ingredientRequest = createSubRecipeRequest(UUID.randomUUID());
+        ingredientRequest.setIngredientVariantId(UUID.randomUUID());
+
+        // when / then
+        assertCreateRejected(ingredientRequest, "either an ingredient variant or a sub-recipe");
+    }
+
+    @Test
+    void create_rejects_neither_ingredient_variant_nor_sub_recipe() {
+        assertCreateRejected(
+            RecipeIngredientWriteRequest.builder().amount(1.0).build(),
+            "either an ingredient variant or a sub-recipe"
+        );
+    }
+
+    @Test
     void retrieves_recipe_by_id() {
         // given
         final var recipeId = UUID.randomUUID();
@@ -271,7 +313,7 @@ class RecipeServiceImplTest {
         when(recipeMapper.updateRecipeFromWriteRequest(recipe, request)).thenReturn(recipe);
         when(ingredientVariantRepository.findAllById(any())).thenReturn(List.of(ingredientVariant));
         when(recipeIngredientMapper.mapWriteRequestToRecipeIngredient(
-            ingredientRequest, recipe, 1, ingredientVariant, null
+            ingredientRequest, recipe, 1, ingredientVariant, null, null
         )).thenReturn(newIngredient);
         when(recipeInstructionMapper.mapWriteRequestToRecipeInstruction(instructionRequest, recipe, 1))
             .thenReturn(newInstruction);
@@ -318,6 +360,24 @@ class RecipeServiceImplTest {
         verify(recipeRepository).deleteById(recipeId);
     }
 
+    @Test
+    void delete_rejects_recipe_used_in_other_recipes() {
+        // given
+        final var recipeId = UUID.randomUUID();
+        final var usages = Stream.of("Burritos", "Tacos")
+            .map(name -> Instancio.of(Recipe.class).set(field(Recipe::getName), name).create())
+            .toList();
+        when(recipeRepository.findDistinctByRecipeIngredientsSubRecipeIdOrderByName(recipeId)).thenReturn(usages);
+
+        // when
+        final var exception = catchException(() -> recipeServiceImpl.deleteRecipe(recipeId));
+
+        // then
+        assertThat(exception).isInstanceOf(BadRequestException.class)
+            .hasMessageContaining("Burritos, Tacos");
+        verify(recipeRepository, never()).deleteById(any());
+    }
+
     private void assertCreateRejected(
         @NonNull final RecipeIngredientWriteRequest ingredientRequest,
         @NonNull final String message
@@ -361,7 +421,13 @@ class RecipeServiceImplTest {
             .set(field(RecipeIngredientWriteRequest::getIngredientVariantId), ingredientVariant.getId())
             .set(field(RecipeIngredientWriteRequest::getUnit), unit)
             .set(field(RecipeIngredientWriteRequest::getCustomUnitId), customUnitId)
+            .set(field(RecipeIngredientWriteRequest::getSubRecipeId), null)
             .create();
+    }
+
+    @NonNull
+    private RecipeIngredientWriteRequest createSubRecipeRequest(@NonNull final UUID subRecipeId) {
+        return RecipeIngredientWriteRequest.builder().amount(1.0).subRecipeId(subRecipeId).build();
     }
 
     @NonNull

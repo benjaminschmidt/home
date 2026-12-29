@@ -39,7 +39,7 @@ export const Route = createFileRoute("/recipes/$id")({
 	validateSearch: (search) => {
 		return z
 			.object({
-				portions: z.int().positive().optional(),
+				portions: z.number().positive().optional(),
 			})
 			.parse(search);
 	},

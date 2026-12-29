@@ -14,6 +14,7 @@ import {
 	ingredientVariantFactory,
 	recipeFactory,
 	recipeIngredientFactory,
+	subRecipeFactory,
 } from "@/shared/testing";
 
 afterEach(cleanup);
@@ -145,6 +146,27 @@ describe("RecipeDetail", () => {
 			servingSize: "300",
 			unit: "GRAM",
 		});
+	});
+
+	test("links to a sub-recipe with the scaled portions", async () => {
+		// given
+		const guacamole = subRecipeFactory.build({ name: "Guacamole" });
+		const tacos = recipeFactory.build({
+			portions: 2,
+			recipeIngredients: [
+				{ amount: 2, subRecipe: guacamole },
+				...recipe.recipeIngredients,
+			],
+		});
+
+		// when
+		await renderWithRouter(<RecipeDetail recipe={tacos} rawPortions={3} />);
+
+		// then
+		expect(getListItems()[0]).toBe("3 portionsGuacamoleRecipe");
+		const url = getLinkUrl(/Guacamole/);
+		expect(url.pathname).toBe(`/recipes/${guacamole.id}`);
+		expect(Object.fromEntries(url.searchParams)).toEqual({ portions: "3" });
 	});
 
 	test("links without a serving when the unit is unknown", async () => {

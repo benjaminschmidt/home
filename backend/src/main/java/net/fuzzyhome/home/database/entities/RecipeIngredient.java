@@ -26,7 +26,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A line in the ingredient list of a recipe.
- * The amount is measured in either {@link #unit} or {@link #customUnit}. Exactly one of them must be set.
+ * It is either an ingredient or a sub-recipe, so exactly one of {@link #ingredientVariant} and {@link #subRecipe} must
+ * be set. The amount of an ingredient is measured in either {@link #unit} or {@link #customUnit}. Exactly one of them
+ * must be set. The amount of a sub-recipe is the number of its portions, so neither of them must be set.
  */
 @AllArgsConstructor
 @Builder
@@ -39,7 +41,8 @@ import org.jspecify.annotations.Nullable;
         name = "uc_recipeingredient_sort_order_per_recipe", columnNames = {"recipe_id", "sort_order"}
     ), indexes = {
     @Index(name = "idx_recipeingredient_ingredient_variant", columnList = "ingredient_variant_id"),
-    @Index(name = "idx_recipeingredient_custom_unit", columnList = "custom_unit_id")
+    @Index(name = "idx_recipeingredient_custom_unit", columnList = "custom_unit_id"),
+    @Index(name = "idx_recipeingredient_sub_recipe", columnList = "sub_recipe_id")
 }
 )
 public class RecipeIngredient {
@@ -66,10 +69,15 @@ public class RecipeIngredient {
     @Nullable
     private CustomUnit customUnit;
 
-    @JoinColumn(nullable = false)
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @NonNull
+    @JoinColumn
+    @ManyToOne(fetch = FetchType.LAZY)
+    @Nullable
     private IngredientVariant ingredientVariant;
+
+    @JoinColumn
+    @ManyToOne(fetch = FetchType.LAZY)
+    @Nullable
+    private Recipe subRecipe;
 
     @JoinColumn(nullable = false)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -1,11 +1,14 @@
 title: RecipeIngredientWriteRequest
 type: object
 description: >-
-  Writable recipe ingredient properties. Exactly one of 'unit' and
-  'customUnitId' must be provided. A custom unit must belong to the same
-  ingredient as the variant.
+  Writable recipe ingredient properties. Exactly one of 'ingredientVariantId' and
+  'subRecipeId' must be provided. With an ingredient variant, exactly one of
+  'unit' and 'customUnitId' must be provided, and a custom unit must belong to
+  the same ingredient as the variant. With a sub-recipe, the amount is the number
+  of its portions and no unit is allowed. A recipe must not contain itself, not
+  even indirectly.
 required: [
-  "amount", "ingredientVariantId"
+  "amount"
 ]
 properties:
   amount:
@@ -19,5 +22,8 @@ properties:
     type: string
     format: uuid
   ingredientVariantId:
+    type: string
+    format: uuid
+  subRecipeId:
     type: string
     format: uuid

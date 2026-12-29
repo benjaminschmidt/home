@@ -1,7 +1,10 @@
 package net.fuzzyhome.home.services;
 
 import jakarta.transaction.Transactional;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -92,6 +95,13 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Override
     public void deleteRecipe(@NonNull final UUID recipeId) {
+        final var usages = recipeRepository.findDistinctByRecipeIngredientsSubRecipeIdOrderByName(recipeId);
+        if (!usages.isEmpty()) {
+            throw new BadRequestException(String.format(
+                "The recipe is used in other recipes: %s",
+                usages.stream().map(Recipe::getName).collect(Collectors.joining(", "))
+            ));
+        }
         recipeRepository.deleteById(recipeId);
     }
 
@@ -107,20 +117,21 @@ public class RecipeServiceImpl implements RecipeService {
     ) {
         final var ingredientVariants = findIngredientVariants(requests);
         final var customUnits = findCustomUnits(requests);
+        final var subRecipes = findSubRecipes(requests);
+        validateNotContained(recipe, subRecipes.values());
 
         final var newIngredients = new ArrayList<RecipeIngredient>();
         for (final var request : requests) {
-            validateAmountAndUnit(request);
-            final var ingredientVariant = Optional.ofNullable(ingredientVariants.get(request.getIngredientVariantId()))
-                .orElseThrow(() -> new BadRequestException(
-                    String.format("Ingredient variant not found for id: %s", request.getIngredientVariantId())
-                ));
+            validateRecipeIngredient(request);
+            final var ingredientVariant =
+                resolve(request.getIngredientVariantId(), ingredientVariants, "Ingredient variant");
             newIngredients.add(recipeIngredientMapper.mapWriteRequestToRecipeIngredient(
                 request,
                 recipe,
                 newIngredients.size() + 1,
                 ingredientVariant,
-                resolveCustomUnit(request.getCustomUnitId(), customUnits, ingredientVariant)
+                resolveCustomUnit(request.getCustomUnitId(), customUnits, ingredientVariant),
+                resolve(request.getSubRecipeId(), subRecipes, "Sub-recipe")
             ));
         }
 
@@ -153,6 +164,7 @@ public class RecipeServiceImpl implements RecipeService {
     ) {
         final var ids = requests.stream()
             .map(RecipeIngredientWriteRequest::getIngredientVariantId)
+            .filter(Objects::nonNull)
             .collect(Collectors.toSet());
         return ingredientVariantRepository.findAllById(ids)
             .stream()
@@ -170,9 +182,57 @@ public class RecipeServiceImpl implements RecipeService {
             .collect(Collectors.toMap(CustomUnit::getId, Function.identity()));
     }
 
-    private void validateAmountAndUnit(@NonNull final RecipeIngredientWriteRequest request) {
+    @NonNull
+    private Map<UUID, Recipe> findSubRecipes(@NonNull final List<RecipeIngredientWriteRequest> requests) {
+        final var ids = requests.stream()
+            .map(RecipeIngredientWriteRequest::getSubRecipeId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        return recipeRepository.findAllById(ids)
+            .stream()
+            .collect(Collectors.toMap(Recipe::getId, Function.identity()));
+    }
+
+    /**
+     * Prevents cycles, because a recipe that contains itself has no finite list of ingredients.
+     */
+    private void validateNotContained(@NonNull final Recipe recipe, @NonNull final Collection<Recipe> subRecipes) {
+        if (recipe.getId() == null) {
+            // Other recipes cannot refer to a recipe that is not saved yet.
+            return;
+        }
+        final var visitedIds = new HashSet<UUID>();
+        final var remaining = new ArrayDeque<>(subRecipes);
+        while (!remaining.isEmpty()) {
+            final var current = remaining.pop();
+            if (Objects.equals(current.getId(), recipe.getId())) {
+                throw new BadRequestException("A recipe must not contain itself, not even through its sub-recipes.");
+            }
+            if (visitedIds.add(current.getId())) {
+                Optional.ofNullable(current.getRecipeIngredients())
+                    .orElse(List.of())
+                    .stream()
+                    .map(RecipeIngredient::getSubRecipe)
+                    .filter(Objects::nonNull)
+                    .forEach(remaining::push);
+            }
+        }
+    }
+
+    private void validateRecipeIngredient(@NonNull final RecipeIngredientWriteRequest request) {
         if (!Double.isFinite(request.getAmount())) {
             throw new BadRequestException("The amount of a recipe ingredient must be finite.");
+        }
+        if ((request.getIngredientVariantId() == null) == (request.getSubRecipeId() == null)) {
+            throw new BadRequestException(
+                "A recipe ingredient must have either an ingredient variant or a sub-recipe."
+            );
+        }
+        if (request.getSubRecipeId() != null) {
+            if (request.getUnit() != null || request.getCustomUnitId() != null) {
+                throw new BadRequestException("A sub-recipe is measured in portions and must not have a unit.");
+            }
+            return;
         }
         if ((request.getUnit() == null) == (request.getCustomUnitId() == null)) {
             throw new BadRequestException("A recipe ingredient must have either a unit or a custom unit.");
@@ -180,12 +240,21 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     @Nullable
+    private <T> T resolve(@Nullable final UUID id, @NonNull final Map<UUID, T> entities, @NonNull final String label) {
+        if (id == null) {
+            return null;
+        }
+        return Optional.ofNullable(entities.get(id))
+            .orElseThrow(() -> new BadRequestException(String.format("%s not found for id: %s", label, id)));
+    }
+
+    @Nullable
     private CustomUnit resolveCustomUnit(
         @Nullable final UUID customUnitId,
         @NonNull final Map<UUID, CustomUnit> customUnits,
-        @NonNull final IngredientVariant ingredientVariant
+        @Nullable final IngredientVariant ingredientVariant
     ) {
-        if (customUnitId == null) {
+        if (customUnitId == null || ingredientVariant == null) {
             return null;
         }
         return Optional.ofNullable(customUnits.get(customUnitId))

@@ -8,12 +8,14 @@ import {
 	volumeUnitDtoArray,
 	weightUnitDtoArray,
 } from "@/entities/ingredients";
+import { getRecipeLine } from "@/entities/recipes";
 import {
+	type IngredientRowFormValues,
 	NO_SELECTION,
 	type RecipeFormValues,
-	type RecipeIngredientFormValues,
 	type RecipeInstructionFormValues,
 	recipeFormSchema,
+	type SubRecipeRowFormValues,
 } from "@/pages/recipe-edit/model/recipeFormSchema.ts";
 import type { SelectFieldItem } from "@/shared/ui/form";
 
@@ -33,28 +35,47 @@ const createRecipeFormDefaultValues = (
 	portions: String(recipe?.portions ?? 1),
 	favorite: recipe?.favorite ?? false,
 	recipeIngredients: (recipe?.recipeIngredients ?? []).map(
-		(recipeIngredient, index) => ({
-			key: `saved-${index}`,
-			ingredient: recipeIngredient.ingredient,
-			variantId: recipeIngredient.ingredientVariantId,
-			amount: String(recipeIngredient.amount),
-			unit:
-				recipeIngredient.unit ?? recipeIngredient.customUnitId ?? NO_SELECTION,
-		}),
+		(recipeIngredient, index) => {
+			const line = getRecipeLine(recipeIngredient);
+			const key = `saved-${index}`;
+			const amount = String(line.amount);
+
+			return line.type === "subRecipe"
+				? {
+						type: line.type,
+						key,
+						subRecipe: { id: line.subRecipe.id, name: line.subRecipe.name },
+						amount,
+					}
+				: {
+						type: line.type,
+						key,
+						ingredient: line.ingredient,
+						variantId: line.ingredientVariantId,
+						amount,
+						unit: line.unit ?? line.customUnitId ?? NO_SELECTION,
+					};
+		},
 	),
 	recipeInstructions: (recipe?.recipeInstructions ?? []).map(
 		({ instruction }, index) => ({ key: `saved-${index}`, instruction }),
 	),
 });
 
-const createEmptyRecipeIngredient = (
-	key: string,
-): RecipeIngredientFormValues => ({
+const createEmptyRecipeIngredient = (key: string): IngredientRowFormValues => ({
+	type: "ingredient",
 	key,
 	ingredient: null,
 	variantId: NO_SELECTION,
 	amount: "",
 	unit: NO_SELECTION,
+});
+
+const createEmptySubRecipe = (key: string): SubRecipeRowFormValues => ({
+	type: "subRecipe",
+	key,
+	subRecipe: null,
+	amount: "",
 });
 
 const createEmptyRecipeInstruction = (
@@ -64,7 +85,7 @@ const createEmptyRecipeInstruction = (
 // Variants and custom units belong to an ingredient, so neither can be kept when the ingredient changes.
 const getIngredientSelection = (
 	ingredient: IngredientDto | null,
-): Pick<RecipeIngredientFormValues, "ingredient" | "variantId" | "unit"> => {
+): Pick<IngredientRowFormValues, "ingredient" | "variantId" | "unit"> => {
 	const variant = getDefaultIngredientVariant(
 		ingredient?.ingredientVariants ?? [],
 	);
@@ -117,13 +138,17 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 		name: parsedValue.name,
 		portions: parsedValue.portions,
 		favorite: parsedValue.favorite,
-		recipeIngredients: parsedValue.recipeIngredients.map(
-			({ amount, unit, variantId }) => ({
+		recipeIngredients: parsedValue.recipeIngredients.map((row) => {
+			if (row.type === "subRecipe")
+				return { amount: row.amount, subRecipeId: row.subRecipe.id };
+
+			const { amount, unit, variantId } = row;
+			return {
 				amount,
 				ingredientVariantId: variantId,
 				...(isGenericUnit(unit) ? { unit } : { customUnitId: unit }),
-			}),
-		),
+			};
+		}),
 		recipeInstructions: parsedValue.recipeInstructions.map(
 			({ instruction }) => ({ instruction }),
 		),
@@ -133,6 +158,7 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 export {
 	createEmptyRecipeIngredient,
 	createEmptyRecipeInstruction,
+	createEmptySubRecipe,
 	createRecipeFormDefaultValues,
 	createUnitItems,
 	getIngredientSelection,

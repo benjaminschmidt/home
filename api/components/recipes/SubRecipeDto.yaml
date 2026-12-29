@@ -1,0 +1,22 @@
+title: SubRecipeDto
+type: object
+description: "A recipe that is used in another recipe. Its ingredients can contain further sub-recipes."
+required: [
+  "id", "name", "portions", "recipeIngredients"
+]
+properties:
+  id:
+    type: string
+    format: uuid
+    readOnly: true
+  name:
+    type: string
+    nullable: false
+  portions:
+    type: integer
+    minimum: 1
+  recipeIngredients:
+    type: array
+    description: "Ingredients in display order."
+    items:
+      $ref: './RecipeIngredientDto.yaml'

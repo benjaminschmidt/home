@@ -1,10 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { getRecipeIngredientDetail } from "@/entities/recipes/lib/recipeIngredient.ts";
+import {
+	containsRecipe,
+	getRecipeIngredientDetail,
+	getRecipeLine,
+	getSubRecipeDetail,
+} from "@/entities/recipes/lib/recipeIngredient.ts";
 import {
 	customUnitFactory,
 	ingredientFactory,
 	ingredientVariantFactory,
 	recipeIngredientFactory,
+	subRecipeFactory,
 } from "@/shared/testing";
 
 describe("getRecipeIngredientDetail", () => {
@@ -121,5 +127,72 @@ describe("getRecipeIngredientDetail", () => {
 
 		// then
 		expect(detail.variantDescription).toBe("Cooked");
+	});
+});
+
+describe("getRecipeLine", () => {
+	test("distinguishes ingredients and sub-recipes", () => {
+		// given
+		const recipeIngredient = recipeIngredientFactory.build();
+		const subRecipe = subRecipeFactory.build();
+
+		// then
+		expect(getRecipeLine(recipeIngredient)).toEqual({
+			type: "ingredient",
+			...recipeIngredient,
+		});
+		expect(getRecipeLine({ amount: 2, subRecipe })).toEqual({
+			type: "subRecipe",
+			amount: 2,
+			subRecipe,
+		});
+	});
+
+	test("rejects a line that is neither", () => {
+		expect(() => getRecipeLine({ amount: 1 })).toThrow();
+	});
+});
+
+describe("getSubRecipeDetail", () => {
+	test.each([
+		{ amount: 2, scale: 0.5, portions: 1, formattedAmount: "1 portion" },
+		{ amount: 1, scale: 2.5, portions: 2.5, formattedAmount: "2.5 portions" },
+		{
+			amount: 1,
+			scale: 1 / 3,
+			portions: 1 / 3,
+			formattedAmount: "0.33 portions",
+		},
+	])(
+		"scales $amount by $scale to $formattedAmount",
+		({ amount, scale, portions, formattedAmount }) => {
+			expect(
+				getSubRecipeDetail(
+					{ amount, subRecipe: subRecipeFactory.build() },
+					scale,
+				),
+			).toEqual({ portions, formattedAmount });
+		},
+	);
+});
+
+describe("containsRecipe", () => {
+	test("finds the recipe itself and nested sub-recipes", () => {
+		// given
+		const stock = subRecipeFactory.build();
+		const sauce = subRecipeFactory.build({
+			recipeIngredients: [{ amount: 1, subRecipe: stock }],
+		});
+		const lasagne = subRecipeFactory.build({
+			recipeIngredients: [
+				recipeIngredientFactory.build(),
+				{ amount: 1, subRecipe: sauce },
+			],
+		});
+
+		// then
+		expect(containsRecipe(lasagne, lasagne.id)).toBe(true);
+		expect(containsRecipe(lasagne, stock.id)).toBe(true);
+		expect(containsRecipe(stock, lasagne.id)).toBe(false);
 	});
 });
