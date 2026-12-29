@@ -2,15 +2,16 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useSelector } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
 	CustomUnitDto,
 	IngredientDto,
 	IngredientVariantDto,
 } from "home-api";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	createDeleteIngredientMutationOptions,
+	createIngredientIdQueryOptions,
 	createIngredientMutationOptions,
 	createUpdateIngredientMutationOptions,
 	genericUnitDtoArray,
@@ -23,7 +24,9 @@ import {
 	useAppForm,
 } from "@/pages/ingredient-edit/model/ingredientForm.ts";
 import {
+	createDraftVariantId,
 	ingredientFormSchema,
+	isDraftVariantId,
 	NO_DEFAULT_VARIANT,
 } from "@/pages/ingredient-edit/model/ingredientFormSchema.ts";
 import {
@@ -125,9 +128,18 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 	const customUnitEditorRefs = useRef<
 		Record<string, CustomUnitEditorHandle | null>
 	>({});
+	// In create mode, the ingredient exists as soon as its base form is saved, but
+	// the page stays open until all variants and custom units are saved as well.
+	const [createdIngredientId, setCreatedIngredientId] = useState<string>();
+	const { data: createdIngredientDto } = useQuery({
+		...createIngredientIdQueryOptions(createdIngredientId ?? ""),
+		enabled: createdIngredientId !== undefined,
+	});
+	const ingredientDto =
+		props.mode === "edit" ? props.ingredientDto : createdIngredientDto;
+	const persistedIngredientId = useRef(ingredientDto?.id);
 	const activeMutation =
-		props.mode === "create" ? createMutation : updateMutation;
-	const ingredientDto = props.mode === "edit" ? props.ingredientDto : undefined;
+		ingredientDto === undefined ? createMutation : updateMutation;
 	const allVariants = ingredientDto?.ingredientVariants ?? EMPTY_VARIANTS;
 	const persistedVariants = useMemo(
 		() =>
@@ -143,6 +155,17 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 	const draftVariantIds = useMemo(
 		() => new Set(draftVariants.map((variant) => variant.id)),
 		[draftVariants],
+	);
+	const defaultVariantCandidates = useMemo(
+		() => [
+			...persistedVariants,
+			...draftVariants.map((variant) => ({
+				...variant,
+				description:
+					variantStates[variant.id]?.description.trim() || "New variant",
+			})),
+		],
+		[draftVariants, persistedVariants, variantStates],
 	);
 	const allCustomUnits = ingredientDto?.customUnits ?? EMPTY_CUSTOM_UNITS;
 	const persistedCustomUnits = useMemo(
@@ -188,19 +211,32 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 			onChange: ingredientFormSchema,
 		},
 		onSubmit: async ({ formApi, value }) => {
-			const ingredientWriteRequest = toIngredientWriteRequest(value);
-
-			if (props.mode === "create") {
-				const createdIngredientDto = await createMutation.mutateAsync(
-					ingredientWriteRequest,
+			if (persistedIngredientId.current === undefined) {
+				const { defaultVariantId } = value;
+				const hasDraftDefault = isDraftVariantId(defaultVariantId);
+				const savedIngredientDto = await createMutation.mutateAsync(
+					toIngredientWriteRequest({
+						...value,
+						defaultVariantId: hasDraftDefault
+							? NO_DEFAULT_VARIANT
+							: defaultVariantId,
+					}),
 				);
-				props.onCreated(createdIngredientDto);
+				const savedFormValues = createFormDefaultValues(savedIngredientDto);
+				persistedIngredientId.current = savedIngredientDto.id;
+				setCreatedIngredientId(savedIngredientDto.id);
+				ingredientFormBaseline.current = savedFormValues;
+				formApi.reset(savedFormValues);
+				if (hasDraftDefault) {
+					// Stays an unsaved change until the draft variant is created.
+					formApi.setFieldValue("defaultVariantId", defaultVariantId);
+				}
 				return;
 			}
 
 			const updatedIngredientDto = await updateMutation.mutateAsync({
-				ingredientId: props.ingredientDto.id,
-				ingredientWriteRequest,
+				ingredientId: persistedIngredientId.current,
+				ingredientWriteRequest: toIngredientWriteRequest(value),
 			});
 			const updatedFormValues = createFormDefaultValues(updatedIngredientDto);
 			ingredientFormBaseline.current = updatedFormValues;
@@ -247,6 +283,9 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 		(variantId: string, isDraft: boolean) => {
 			clearVariantEditorState(variantId);
 			if (isDraft) {
+				if (form.getFieldValue("defaultVariantId") === variantId) {
+					form.resetField("defaultVariantId");
+				}
 				setDraftVariants((currentVariants) =>
 					currentVariants.filter((variant) => variant.id !== variantId),
 				);
@@ -272,13 +311,16 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 	);
 
 	const handleVariantCreated = useCallback(
-		(draftId: string) => {
+		(draftId: string, createdVariantId: string) => {
+			if (form.getFieldValue("defaultVariantId") === draftId) {
+				form.setFieldValue("defaultVariantId", createdVariantId);
+			}
 			clearVariantEditorState(draftId);
 			setDraftVariants((currentVariants) =>
 				currentVariants.filter((variant) => variant.id !== draftId),
 			);
 		},
-		[clearVariantEditorState],
+		[clearVariantEditorState, form],
 	);
 
 	const registerVariantEditor = useCallback(
@@ -538,8 +580,24 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 		deleteMutation.isPending ||
 		Object.values(variantStates).some((state) => state.isSubmitting) ||
 		Object.values(customUnitStates).some((state) => state.isSubmitting);
+
+	const onCreated = props.mode === "create" ? props.onCreated : undefined;
+	const creationReported = useRef(false);
+	useEffect(() => {
+		if (
+			createdIngredientDto === undefined ||
+			unsavedCount > 0 ||
+			isSubmitting ||
+			creationReported.current
+		)
+			return;
+
+		creationReported.current = true;
+		onCreated?.(createdIngredientDto);
+	}, [createdIngredientDto, isSubmitting, onCreated, unsavedCount]);
+
 	const handleAddVariant = useCallback(() => {
-		const draftId = `draft-variant-${draftIdCounter.current}`;
+		const draftId = createDraftVariantId(draftIdCounter.current);
 		draftIdCounter.current += 1;
 		setDraftVariants((currentVariants) => [
 			...currentVariants,
@@ -592,12 +650,27 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 		setIsSavingAll(true);
 		setSaveAllError(undefined);
 
+		if (persistedIngredientId.current === undefined) {
+			const ingredientCreated = await submitIngredientForm();
+			if (!ingredientCreated) {
+				// Request failures are already reported by the mutation.
+				if (!form.state.isValid) {
+					setSaveAllError(
+						"The ingredient could not be created. Review the ingredient form.",
+					);
+				}
+				setIsSavingAll(false);
+				return;
+			}
+		}
+		const ingredientId = persistedIngredientId.current;
+
 		const variantResults = await Promise.all(
 			dirtyVariantStates.map(async (state) => {
 				const editor = variantEditorRefs.current[state.id];
 				return editor === null || editor === undefined
 					? false
-					: editor.submit();
+					: editor.submit(ingredientId);
 			}),
 		);
 		const customUnitResults = await Promise.all(
@@ -605,7 +678,7 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 				const editor = customUnitEditorRefs.current[state.id];
 				return editor === null || editor === undefined
 					? false
-					: editor.submit();
+					: editor.submit(ingredientId);
 			}),
 		);
 		const variantsSaved = variantResults.every(Boolean);
@@ -626,7 +699,7 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 			return;
 		}
 
-		if (baseIsDirty) {
+		if (form.state.isDirty) {
 			const ingredientSaved = await submitIngredientForm();
 			if (!ingredientSaved) {
 				setSaveAllError(
@@ -637,10 +710,10 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 
 		setIsSavingAll(false);
 	}, [
-		baseIsDirty,
 		canSaveAll,
 		dirtyCustomUnitStates,
 		dirtyVariantStates,
+		form,
 		submitIngredientForm,
 	]);
 
@@ -668,116 +741,114 @@ const EditIngredientPageContent = (props: EditIngredientPageProps) => {
 
 					<IngredientBaseForm
 						form={form}
-						variants={persistedVariants}
+						variants={defaultVariantCandidates}
 						onSubmit={() => void submitIngredientForm()}
 						isSubmitting={isSubmitting}
 					/>
 
-					{props.mode === "edit" && (
+					<Stack
+						component="section"
+						aria-labelledby="ingredient-variants-heading"
+						spacing={1.5}
+					>
 						<Stack
-							component="section"
-							aria-labelledby="ingredient-variants-heading"
-							spacing={1.5}
+							direction="row"
+							sx={{
+								alignItems: "center",
+								justifyContent: "space-between",
+							}}
 						>
-							<Stack
-								direction="row"
+							<Typography
+								id="ingredient-variants-heading"
+								variant="h5"
 								sx={{
-									alignItems: "center",
-									justifyContent: "space-between",
+									fontWeight: "fontWeightBold",
+									typography: { xs: "body1", sm: "h5" },
 								}}
 							>
-								<Typography
-									id="ingredient-variants-heading"
-									variant="h5"
-									sx={{
-										fontWeight: "fontWeightBold",
-										typography: { xs: "body1", sm: "h5" },
-									}}
-								>
-									Variants
-								</Typography>
-								<AddButton
-									label="Add variant"
-									onClick={handleAddVariant}
-									disabled={isSubmitting}
-								/>
-							</Stack>
-							{variants.map((variant) => (
-								<IngredientVariantForm
-									key={variant.id}
-									ref={(editor) => registerVariantEditor(variant.id, editor)}
-									ingredientId={props.ingredientDto.id}
-									variant={variant}
-									isDraft={draftVariantIds.has(variant.id)}
-									duplicateDescription={duplicateVariantIds.has(variant.id)}
-									pageIsSubmitting={isSubmitting}
-									onDeleted={() =>
-										handleVariantDeleted(
-											variant.id,
-											draftVariantIds.has(variant.id),
-										)
-									}
-									onCreated={() => handleVariantCreated(variant.id)}
-									onStateChange={handleVariantStateChange}
-								/>
-							))}
+								Variants
+							</Typography>
+							<AddButton
+								label="Add variant"
+								onClick={handleAddVariant}
+								disabled={isSubmitting}
+							/>
 						</Stack>
-					)}
+						{variants.map((variant) => (
+							<IngredientVariantForm
+								key={variant.id}
+								ref={(editor) => registerVariantEditor(variant.id, editor)}
+								ingredientId={ingredientDto?.id}
+								variant={variant}
+								isDraft={draftVariantIds.has(variant.id)}
+								duplicateDescription={duplicateVariantIds.has(variant.id)}
+								pageIsSubmitting={isSubmitting}
+								onDeleted={() =>
+									handleVariantDeleted(
+										variant.id,
+										draftVariantIds.has(variant.id),
+									)
+								}
+								onCreated={(createdVariant) =>
+									handleVariantCreated(variant.id, createdVariant.id)
+								}
+								onStateChange={handleVariantStateChange}
+							/>
+						))}
+					</Stack>
 
-					{props.mode === "edit" && (
+					<Stack
+						component="section"
+						aria-labelledby="ingredient-custom-units-heading"
+						spacing={1.5}
+					>
 						<Stack
-							component="section"
-							aria-labelledby="ingredient-custom-units-heading"
-							spacing={1.5}
+							direction="row"
+							sx={{
+								alignItems: "center",
+								justifyContent: "space-between",
+							}}
 						>
-							<Stack
-								direction="row"
+							<Typography
+								id="ingredient-custom-units-heading"
+								variant="h5"
 								sx={{
-									alignItems: "center",
-									justifyContent: "space-between",
+									fontWeight: "fontWeightBold",
+									typography: { xs: "body1", sm: "h5" },
 								}}
 							>
-								<Typography
-									id="ingredient-custom-units-heading"
-									variant="h5"
-									sx={{
-										fontWeight: "fontWeightBold",
-										typography: { xs: "body1", sm: "h5" },
-									}}
-								>
-									Custom units
-								</Typography>
-								<AddButton
-									label="Add custom unit"
-									onClick={handleAddCustomUnit}
-									disabled={isSubmitting}
-								/>
-							</Stack>
-							{customUnits.map((customUnit) => (
-								<CustomUnitForm
-									key={customUnit.id}
-									ref={(editor) =>
-										registerCustomUnitEditor(customUnit.id, editor)
-									}
-									ingredientId={props.ingredientDto.id}
-									customUnit={customUnit}
-									isDraft={draftCustomUnitIds.has(customUnit.id)}
-									duplicateName={duplicateCustomUnitIds.has(customUnit.id)}
-									nameInUse={occupiedCustomUnitNames.get(customUnit.id)}
-									reservedName={reservedCustomUnitIds.has(customUnit.id)}
-									pageIsSubmitting={isSubmitting}
-									onDeleted={() =>
-										handleCustomUnitDeleted(
-											customUnit.id,
-											draftCustomUnitIds.has(customUnit.id),
-										)
-									}
-									onCreated={() => handleCustomUnitCreated(customUnit.id)}
-									onStateChange={handleCustomUnitStateChange}
-								/>
-							))}
+								Custom units
+							</Typography>
+							<AddButton
+								label="Add custom unit"
+								onClick={handleAddCustomUnit}
+								disabled={isSubmitting}
+							/>
 						</Stack>
-					)}
+						{customUnits.map((customUnit) => (
+							<CustomUnitForm
+								key={customUnit.id}
+								ref={(editor) =>
+									registerCustomUnitEditor(customUnit.id, editor)
+								}
+								ingredientId={ingredientDto?.id}
+								customUnit={customUnit}
+								isDraft={draftCustomUnitIds.has(customUnit.id)}
+								duplicateName={duplicateCustomUnitIds.has(customUnit.id)}
+								nameInUse={occupiedCustomUnitNames.get(customUnit.id)}
+								reservedName={reservedCustomUnitIds.has(customUnit.id)}
+								pageIsSubmitting={isSubmitting}
+								onDeleted={() =>
+									handleCustomUnitDeleted(
+										customUnit.id,
+										draftCustomUnitIds.has(customUnit.id),
+									)
+								}
+								onCreated={() => handleCustomUnitCreated(customUnit.id)}
+								onStateChange={handleCustomUnitStateChange}
+							/>
+						))}
+					</Stack>
 				</Stack>
 			</Box>
 			{ingredientDto !== undefined && (

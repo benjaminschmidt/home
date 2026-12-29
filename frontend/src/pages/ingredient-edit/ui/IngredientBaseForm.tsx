@@ -7,7 +7,10 @@ import {
 	ingredientFormCompositionOptions,
 	withForm,
 } from "@/pages/ingredient-edit/model/ingredientForm.ts";
-import { NO_DEFAULT_VARIANT } from "@/pages/ingredient-edit/model/ingredientFormSchema.ts";
+import {
+	isDraftVariantId,
+	NO_DEFAULT_VARIANT,
+} from "@/pages/ingredient-edit/model/ingredientFormSchema.ts";
 import { IngredientConversionPanel } from "@/pages/ingredient-edit/ui/IngredientConversionPanel.tsx";
 import { SaveButton } from "@/shared/ui/button";
 import { CardHeader } from "@/shared/ui/card";
@@ -55,7 +58,12 @@ const IngredientBaseForm = withForm({
 					action={
 						<Stack direction="row" spacing={1}>
 							<form.Subscribe
-								selector={(state) => state.isDirty && state.canSubmit}
+								selector={(state) =>
+									state.isDirty &&
+									state.canSubmit &&
+									// A draft default must be created first, e.g. via Save all.
+									!isDraftVariantId(state.values.defaultVariantId)
+								}
 							>
 								{(canSave) => (
 									<SaveButton disabled={!canSave || isSubmitting} />

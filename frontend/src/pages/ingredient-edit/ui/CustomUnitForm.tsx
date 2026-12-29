@@ -45,12 +45,13 @@ type CustomUnitEditorState = {
 };
 
 type CustomUnitEditorHandle = {
-	submit: () => Promise<boolean>;
+	submit: (ingredientId?: string) => Promise<boolean>;
 	reset: () => void;
 };
 
 type CustomUnitFormProps = {
-	ingredientId: string;
+	/** Undefined until the ingredient itself has been created. */
+	ingredientId: string | undefined;
 	customUnit: CustomUnitDto;
 	isDraft?: boolean;
 	duplicateName: boolean;
@@ -99,15 +100,16 @@ const CustomUnitForm = forwardRef<CustomUnitEditorHandle, CustomUnitFormProps>(
 			validators: {
 				onChange: customUnitFormSchema,
 			},
-			onSubmit: async ({ value }) => {
+			onSubmitMeta: {} as { ingredientId: string },
+			onSubmit: async ({ value, meta }) => {
 				const customUnitWriteRequest = toCustomUnitWriteRequest(value);
 				const savedCustomUnit = isDraft
 					? await createMutation.mutateAsync({
-							ingredientId,
+							ingredientId: meta.ingredientId,
 							customUnitWriteRequest,
 						})
 					: await updateMutation.mutateAsync({
-							ingredientId,
+							ingredientId: meta.ingredientId,
 							unitId: customUnit.id,
 							customUnitWriteRequest,
 						});
@@ -187,18 +189,22 @@ const CustomUnitForm = forwardRef<CustomUnitEditorHandle, CustomUnitFormProps>(
 			onStateChange,
 		]);
 
-		const submit = useCallback(async () => {
-			if (duplicateName || reservedName || nameInUse !== undefined)
-				return false;
+		const submit = useCallback(
+			async (targetIngredientId = ingredientId) => {
+				if (targetIngredientId === undefined) return false;
+				if (duplicateName || reservedName || nameInUse !== undefined)
+					return false;
 
-			lastSubmissionSucceeded.current = false;
-			try {
-				await form.handleSubmit();
-				return lastSubmissionSucceeded.current;
-			} catch {
-				return false;
-			}
-		}, [duplicateName, form, nameInUse, reservedName]);
+				lastSubmissionSucceeded.current = false;
+				try {
+					await form.handleSubmit({ ingredientId: targetIngredientId });
+					return lastSubmissionSucceeded.current;
+				} catch {
+					return false;
+				}
+			},
+			[duplicateName, form, ingredientId, nameInUse, reservedName],
+		);
 
 		const reset = useCallback(() => {
 			updateMutation.reset();
@@ -252,6 +258,7 @@ const CustomUnitForm = forwardRef<CustomUnitEditorHandle, CustomUnitFormProps>(
 							<Stack direction="row" spacing={0.5}>
 								<SaveButton
 									disabled={
+										ingredientId === undefined ||
 										!isDirty ||
 										!canSubmit ||
 										duplicateName ||
@@ -335,7 +342,7 @@ const CustomUnitForm = forwardRef<CustomUnitEditorHandle, CustomUnitFormProps>(
 						</Alert>
 					)}
 				</Card>
-				{!isDraft && (
+				{!isDraft && ingredientId !== undefined && (
 					<DeleteCustomUnitDialog
 						unitName={baselineCustomUnit.name.trim() || "Custom unit"}
 						open={deleteDialogOpen}

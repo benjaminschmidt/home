@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 const NO_DEFAULT_VARIANT = "";
+const DRAFT_VARIANT_ID_PREFIX = "draft-variant-";
+
+const createDraftVariantId = (index: number) =>
+	`${DRAFT_VARIANT_ID_PREFIX}${index}`;
+
+const isDraftVariantId = (variantId: string) =>
+	variantId.startsWith(DRAFT_VARIANT_ID_PREFIX);
 
 const amountSchema = z.string().transform((draftAmount, context) => {
 	const trimmedAmount = draftAmount.trim();
@@ -25,7 +32,12 @@ const ingredientFormSchema = z
 		weightUnit: z.string(),
 		volumeAmount: amountSchema,
 		volumeUnit: z.string(),
-		defaultVariantId: z.union([z.literal(NO_DEFAULT_VARIANT), z.uuid()]),
+		defaultVariantId: z.union([
+			z.literal(NO_DEFAULT_VARIANT),
+			z.uuid(),
+			// Replaced with the persisted ID once the draft variant is saved.
+			z.string().refine(isDraftVariantId),
+		]),
 	})
 	.superRefine((values, context) => {
 		const hasWeightAmount = values.weightAmount !== undefined;
@@ -44,4 +56,9 @@ const ingredientFormSchema = z
 type IngredientFormValues = z.input<typeof ingredientFormSchema>;
 
 export type { IngredientFormValues };
-export { ingredientFormSchema, NO_DEFAULT_VARIANT };
+export {
+	createDraftVariantId,
+	ingredientFormSchema,
+	isDraftVariantId,
+	NO_DEFAULT_VARIANT,
+};

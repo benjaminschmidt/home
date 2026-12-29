@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { IngredientFormValues } from "@/pages/ingredient-edit/model/ingredientFormSchema.ts";
 import {
+	createDraftVariantId,
 	ingredientFormSchema,
 	NO_DEFAULT_VARIANT,
 } from "@/pages/ingredient-edit/model/ingredientFormSchema.ts";
@@ -90,6 +91,14 @@ describe("ingredientFormSchema", () => {
 			);
 		},
 	);
+
+	it("accepts a draft variant as the default variant", () => {
+		const result = ingredientFormSchema.safeParse(
+			createDraft({ defaultVariantId: createDraftVariantId(0) }),
+		);
+
+		expect(result.success).toBe(true);
+	});
 
 	it("rejects a non-UUID default variant ID", () => {
 		const result = ingredientFormSchema.safeParse(

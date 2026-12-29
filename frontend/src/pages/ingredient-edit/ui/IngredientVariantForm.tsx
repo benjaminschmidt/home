@@ -42,12 +42,13 @@ type IngredientVariantEditorState = {
 };
 
 type IngredientVariantEditorHandle = {
-	submit: () => Promise<boolean>;
+	submit: (ingredientId?: string) => Promise<boolean>;
 	reset: () => void;
 };
 
 type IngredientVariantFormProps = {
-	ingredientId: string;
+	/** Undefined until the ingredient itself has been created. */
+	ingredientId: string | undefined;
 	variant: IngredientVariantDto;
 	isDraft?: boolean;
 	duplicateDescription: boolean;
@@ -94,16 +95,17 @@ const IngredientVariantForm = forwardRef<
 			validators: {
 				onChange: ingredientVariantFormSchema,
 			},
-			onSubmit: async ({ value }) => {
+			onSubmitMeta: {} as { ingredientId: string },
+			onSubmit: async ({ value, meta }) => {
 				const ingredientVariantWriteRequest =
 					toIngredientVariantWriteRequest(value);
 				const savedVariant = isDraft
 					? await createMutation.mutateAsync({
-							ingredientId,
+							ingredientId: meta.ingredientId,
 							ingredientVariantWriteRequest,
 						})
 					: await updateMutation.mutateAsync({
-							ingredientId,
+							ingredientId: meta.ingredientId,
 							variantId: variant.id,
 							ingredientVariantWriteRequest,
 						});
@@ -151,17 +153,21 @@ const IngredientVariantForm = forwardRef<
 			variant.id,
 		]);
 
-		const submit = useCallback(async () => {
-			if (duplicateDescription) return false;
+		const submit = useCallback(
+			async (targetIngredientId = ingredientId) => {
+				if (targetIngredientId === undefined) return false;
+				if (duplicateDescription) return false;
 
-			lastSubmissionSucceeded.current = false;
-			try {
-				await form.handleSubmit();
-				return lastSubmissionSucceeded.current;
-			} catch {
-				return false;
-			}
-		}, [duplicateDescription, form]);
+				lastSubmissionSucceeded.current = false;
+				try {
+					await form.handleSubmit({ ingredientId: targetIngredientId });
+					return lastSubmissionSucceeded.current;
+				} catch {
+					return false;
+				}
+			},
+			[duplicateDescription, form, ingredientId],
+		);
 
 		const reset = useCallback(() => {
 			updateMutation.reset();
@@ -215,6 +221,7 @@ const IngredientVariantForm = forwardRef<
 							<Stack direction="row" spacing={0.5}>
 								<SaveButton
 									disabled={
+										ingredientId === undefined ||
 										!isDirty ||
 										!canSubmit ||
 										duplicateDescription ||
@@ -385,7 +392,7 @@ const IngredientVariantForm = forwardRef<
 						</Alert>
 					)}
 				</Card>
-				{!isDraft && (
+				{!isDraft && ingredientId !== undefined && (
 					<DeleteIngredientVariantDialog
 						variantDescription={variant.description.trim() || "Variant"}
 						open={deleteDialogOpen}

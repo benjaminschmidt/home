@@ -15,6 +15,7 @@ import {
 	deleteCustomUnit,
 	deleteIngredient,
 	deleteIngredientVariant,
+	getIngredient,
 	updateCustomUnit,
 	updateIngredient,
 	updateIngredientVariant,
@@ -37,6 +38,7 @@ vi.mock("home-api", async () => {
 		deleteCustomUnit: vi.fn(),
 		deleteIngredient: vi.fn(),
 		deleteIngredientVariant: vi.fn(),
+		getIngredient: vi.fn(),
 		updateCustomUnit: vi.fn(),
 		updateIngredient: vi.fn(),
 		updateIngredientVariant: vi.fn(),
@@ -675,6 +677,95 @@ describe("EditIngredientPage", () => {
 		expect(
 			Math.max(...vi.mocked(addIngredientVariant).mock.invocationCallOrder),
 		).toBeLessThan(vi.mocked(updateIngredient).mock.invocationCallOrder[0]);
+	});
+
+	test("sets a draft variant as the default in a single Save all", async () => {
+		// given
+		const ingredientDto = ingredientFactory.build({
+			name: "Butter",
+			ingredientVariants: [],
+		});
+		const createdVariant = ingredientVariantFactory.build({
+			description: "Unsalted",
+			defaultVariant: false,
+		});
+		vi.mocked(addIngredientVariant).mockResolvedValue({
+			data: createdVariant,
+			error: undefined,
+			request: new Request("http://localhost"),
+			response: new Response(),
+		});
+		vi.mocked(updateIngredient).mockResolvedValue({
+			data: {
+				...ingredientDto,
+				ingredientVariants: [{ ...createdVariant, defaultVariant: true }],
+			},
+			error: undefined,
+			request: new Request("http://localhost"),
+			response: new Response(),
+		});
+		renderPage(ingredientDto);
+		fireEvent.click(screen.getByRole("button", { name: "Add variant" }));
+		fireEvent.change(screen.getByLabelText("Description"), {
+			target: { value: "Unsalted" },
+		});
+
+		// when
+		fireEvent.mouseDown(
+			screen.getByRole("combobox", { name: "Default variant" }),
+		);
+		fireEvent.click(screen.getByRole("option", { name: "Unsalted" }));
+
+		// then
+		expect(
+			within(screen.getByRole("form", { name: "Ingredient" })).getByRole(
+				"button",
+				{ name: "Save" },
+			),
+		).toHaveProperty("disabled", true);
+
+		// when
+		fireEvent.click(screen.getByRole("button", { name: "Save all" }));
+
+		// then
+		await waitFor(() => {
+			expect(vi.mocked(updateIngredient)).toHaveBeenCalledWith(
+				expect.objectContaining({
+					body: expect.objectContaining({
+						defaultVariantId: createdVariant.id,
+					}),
+				}),
+			);
+		});
+	});
+
+	test("restores the previous default when the selected draft is removed", () => {
+		// given
+		const ingredientDto = ingredientFactory.build({
+			ingredientVariants: [
+				ingredientVariantFactory.build({
+					description: "Salted",
+					defaultVariant: true,
+				}),
+			],
+		});
+		renderPage(ingredientDto);
+		fireEvent.click(screen.getByRole("button", { name: "Add variant" }));
+		const selector = screen.getByRole("combobox", { name: "Default variant" });
+		fireEvent.mouseDown(selector);
+		fireEvent.click(screen.getByRole("option", { name: "New variant" }));
+		expect(selector.textContent).toBe("New variant");
+
+		// when
+		fireEvent.click(
+			within(
+				screen.getByRole("form", { name: "Ingredient variant: Variant" }),
+			).getByRole("button", { name: "Delete" }),
+		);
+
+		// then
+		expect(selector.textContent).toBe("Salted");
+		expect(screen.queryByText(/unsaved change/)).toBeNull();
 	});
 
 	test("resets unsaved drafts without calling the API", () => {
@@ -1539,6 +1630,197 @@ describe("EditIngredientPage", () => {
 			});
 		});
 		expect(onCreated).toHaveBeenCalledWith(createdIngredientDto);
+	});
+
+	describe("creating an ingredient with variants and custom units", () => {
+		const success = <T,>(data: T) => ({
+			data,
+			error: undefined,
+			request: new Request("http://localhost"),
+			response: new Response(),
+		});
+
+		const setup = () => {
+			const variant = ingredientVariantFactory.build({
+				description: "Unsalted",
+				defaultVariant: false,
+			});
+			const customUnit = customUnitFactory.build({ name: "Stick" });
+			let stored = ingredientFactory.build({
+				name: "Butter",
+				ingredientVariants: [],
+				customUnits: [],
+			});
+			vi.mocked(createIngredient).mockImplementation((async () =>
+				success(stored)) as never);
+			vi.mocked(getIngredient).mockImplementation((async () =>
+				success(stored)) as never);
+			vi.mocked(addIngredientVariant).mockImplementation((async () => {
+				stored = { ...stored, ingredientVariants: [variant] };
+				return success(variant);
+			}) as never);
+			vi.mocked(addCustomUnit).mockImplementation((async () => {
+				stored = { ...stored, customUnits: [customUnit] };
+				return success(customUnit);
+			}) as never);
+			vi.mocked(updateIngredient).mockImplementation((async () => {
+				stored = {
+					...stored,
+					ingredientVariants: [{ ...variant, defaultVariant: true }],
+				};
+				return success(stored);
+			}) as never);
+			const onCreated = vi.fn();
+			renderCreatePage(vi.fn(), onCreated);
+			return { ingredientId: stored.id, onCreated, variant };
+		};
+
+		const addDrafts = () => {
+			fireEvent.click(screen.getByRole("button", { name: "Add variant" }));
+			fireEvent.change(screen.getByLabelText("Description"), {
+				target: { value: "Unsalted" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Add custom unit" }));
+			fireEvent.change(
+				within(
+					screen.getByRole("form", { name: /Ingredient custom unit:/ }),
+				).getByLabelText("Name"),
+				{ target: { value: "Stick" } },
+			);
+		};
+
+		const fillIngredientForm = () => {
+			fireEvent.change(
+				within(screen.getByRole("form", { name: "Ingredient" })).getByLabelText(
+					"Name",
+				),
+				{ target: { value: "Butter" } },
+			);
+		};
+
+		const selectDraftAsDefault = () => {
+			fireEvent.mouseDown(
+				screen.getByRole("combobox", { name: "Default variant" }),
+			);
+			fireEvent.click(screen.getByRole("option", { name: "Unsalted" }));
+		};
+
+		const saveAll = () =>
+			fireEvent.click(screen.getByRole("button", { name: "Save all" }));
+
+		test("saves everything, including the default variant, in one Save all", async () => {
+			// given
+			const { ingredientId, onCreated, variant } = setup();
+			fillIngredientForm();
+			addDrafts();
+			selectDraftAsDefault();
+
+			// when
+			saveAll();
+
+			// then
+			await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+			expect(vi.mocked(createIngredient)).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(createIngredient)).toHaveBeenCalledWith({
+				body: expect.objectContaining({
+					name: "Butter",
+					defaultVariantId: undefined,
+				}),
+			});
+			expect(vi.mocked(addIngredientVariant)).toHaveBeenCalledWith(
+				expect.objectContaining({ path: { ingredientId } }),
+			);
+			expect(vi.mocked(addCustomUnit)).toHaveBeenCalledWith(
+				expect.objectContaining({ path: { ingredientId } }),
+			);
+			expect(vi.mocked(updateIngredient)).toHaveBeenCalledWith({
+				path: { ingredientId },
+				body: expect.objectContaining({ defaultVariantId: variant.id }),
+			});
+			expect(onCreated.mock.calls[0]?.[0].ingredientVariants).toEqual([
+				{ ...variant, defaultVariant: true },
+			]);
+		});
+
+		test("retries only the failed parts without creating the ingredient twice", async () => {
+			// given
+			const { onCreated } = setup();
+			vi.mocked(addIngredientVariant).mockResolvedValueOnce({
+				data: undefined,
+				error: { message: "Variant failed" },
+				request: new Request("http://localhost"),
+				response: new Response(),
+			});
+			fillIngredientForm();
+			addDrafts();
+			selectDraftAsDefault();
+
+			// when
+			saveAll();
+
+			// then
+			expect(await screen.findByText("Variant failed")).toBeTruthy();
+			await waitFor(() =>
+				expect(screen.getByRole("button", { name: "Save all" })).toHaveProperty(
+					"disabled",
+					false,
+				),
+			);
+			expect(onCreated).not.toHaveBeenCalled();
+			expect(screen.getByLabelText("Description")).toHaveProperty(
+				"value",
+				"Unsalted",
+			);
+
+			// when
+			saveAll();
+
+			// then
+			await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+			expect(vi.mocked(createIngredient)).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(addIngredientVariant)).toHaveBeenCalledTimes(2);
+			expect(vi.mocked(addCustomUnit)).toHaveBeenCalledTimes(1);
+		});
+
+		test("keeps drafts when only the ingredient is saved", async () => {
+			// given
+			const { onCreated } = setup();
+			fillIngredientForm();
+			addDrafts();
+			const variantSave = () =>
+				within(
+					screen.getByRole("form", { name: "Ingredient variant: Unsalted" }),
+				).getByRole("button", { name: "Save" });
+			expect(variantSave()).toHaveProperty("disabled", true);
+
+			// when
+			fireEvent.click(
+				within(screen.getByRole("form", { name: "Ingredient" })).getByRole(
+					"button",
+					{ name: "Save" },
+				),
+			);
+
+			// then
+			await waitFor(() =>
+				expect(variantSave()).toHaveProperty("disabled", false),
+			);
+			expect(onCreated).not.toHaveBeenCalled();
+		});
+
+		test("does not save drafts while the ingredient name is missing", async () => {
+			// given
+			setup();
+			addDrafts();
+
+			// when
+			saveAll();
+
+			// then
+			expect(await screen.findByText("Name is required")).toBeTruthy();
+			expect(vi.mocked(createIngredient)).not.toHaveBeenCalled();
+			expect(vi.mocked(addIngredientVariant)).not.toHaveBeenCalled();
+		});
 	});
 
 	test("shows the error message when creation fails", async () => {

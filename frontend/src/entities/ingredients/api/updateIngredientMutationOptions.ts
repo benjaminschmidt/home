@@ -19,7 +19,8 @@ const createUpdateIngredientMutationOptions = (
 
 		return getMutationResponseData(response, "Failed to update ingredient");
 	},
-	onSuccess: (_, { ingredientId }) => {
+	onSuccess: (ingredientDto, { ingredientId }) => {
+		queryClient.setQueryData(["ingredient", ingredientId], ingredientDto);
 		void queryClient.invalidateQueries({
 			queryKey: ["ingredient", ingredientId],
 		});
