@@ -17,6 +17,7 @@ public class IngredientVariantMapper {
         return IngredientVariantDto.builder()
             .id(ingredientVariant.getId())
             .description(ingredientVariant.getDescription())
+            .shopUrl(ingredientVariant.getShopUrl())
             .defaultVariant(ingredientVariant.getDefaultVariant())
             .unit(UnitUtils.mapGenericUnitToDto(ingredientVariant.getUnit()))
             .servingSize(ingredientVariant.getServingSize())
@@ -37,6 +38,7 @@ public class IngredientVariantMapper {
     ) {
         return IngredientVariant.builder()
             .description(ingredientVariantWriteRequest.getDescription())
+            .shopUrl(ingredientVariantWriteRequest.getShopUrl())
             .defaultVariant(false)
             .unit(UnitUtils.mapDtoToGenericUnit(ingredientVariantWriteRequest.getUnit()))
             .servingSize(ingredientVariantWriteRequest.getServingSize())
@@ -57,6 +59,7 @@ public class IngredientVariantMapper {
         @NonNull final IngredientVariantWriteRequest ingredientVariantWriteRequest
     ) {
         ingredientVariant.setDescription(ingredientVariantWriteRequest.getDescription());
+        ingredientVariant.setShopUrl(ingredientVariantWriteRequest.getShopUrl());
         ingredientVariant.setUnit(UnitUtils.mapDtoToGenericUnit(ingredientVariantWriteRequest.getUnit()));
         ingredientVariant.setServingSize(ingredientVariantWriteRequest.getServingSize());
         ingredientVariant.setCalories(ingredientVariantWriteRequest.getCalories());

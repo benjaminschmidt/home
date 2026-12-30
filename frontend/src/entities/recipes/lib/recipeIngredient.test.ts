@@ -126,7 +126,7 @@ describe("getRecipeIngredientDetail", () => {
 		const detail = getRecipeIngredientDetail(recipeIngredient, 1);
 
 		// then
-		expect(detail.variantDescription).toBe("Cooked");
+		expect(detail.variant).toBe(variants[1]);
 	});
 });
 

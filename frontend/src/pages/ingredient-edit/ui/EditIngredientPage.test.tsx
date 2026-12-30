@@ -596,13 +596,19 @@ describe("EditIngredientPage", () => {
 		fireEvent.change(within(draftForm).getByLabelText("Description"), {
 			target: { value: "Whole" },
 		});
+		fireEvent.change(within(draftForm).getByLabelText("Shop link"), {
+			target: { value: "https://shop.example/bread" },
+		});
 		fireEvent.click(within(draftForm).getByRole("button", { name: "Save" }));
 
 		// then
 		await waitFor(() => {
 			expect(vi.mocked(addIngredientVariant)).toHaveBeenCalledWith({
 				path: { ingredientId: ingredientDto.id },
-				body: expect.objectContaining({ description: "Whole" }),
+				body: expect.objectContaining({
+					description: "Whole",
+					shopUrl: "https://shop.example/bread",
+				}),
 			});
 			expect(
 				screen.queryByRole("form", {

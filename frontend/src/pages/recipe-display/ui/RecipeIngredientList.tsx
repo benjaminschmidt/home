@@ -6,6 +6,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { RecipeIngredientDto } from "home-api";
 import { useId } from "react";
+import { ShopLinkButton } from "@/entities/ingredients";
 import {
 	getRecipeIngredientDetail,
 	getRecipeLine,
@@ -71,48 +72,54 @@ const RecipeIngredientListItem = ({
 		const { portions, formattedAmount } = getSubRecipeDetail(line, scale);
 
 		return (
+			<ListItem disablePadding>
+				<RouterListItemButton
+					to="/recipes/$id"
+					params={{ id: line.subRecipe.id }}
+					search={{ portions }}
+					sx={buttonSx}
+				>
+					<LineContent
+						amount={formattedAmount}
+						name={line.subRecipe.name}
+						description="Recipe"
+					/>
+				</RouterListItemButton>
+			</ListItem>
+		);
+	}
+
+	const { amount, unit, formattedAmount, formattedConvertedAmount, variant } =
+		getRecipeIngredientDetail(line, scale);
+
+	return (
+		<ListItem disablePadding>
 			<RouterListItemButton
-				to="/recipes/$id"
-				params={{ id: line.subRecipe.id }}
-				search={{ portions }}
+				to="/ingredients/$id"
+				params={{ id: line.ingredient.id }}
+				search={{
+					variantId: line.ingredientVariantId,
+					// Without a known unit, the amount would be read in the unit of the variant.
+					servingSize: unit !== undefined ? amount : undefined,
+					unit,
+				}}
 				sx={buttonSx}
 			>
 				<LineContent
 					amount={formattedAmount}
-					name={line.subRecipe.name}
-					description="Recipe"
+					convertedAmount={formattedConvertedAmount}
+					name={line.ingredient.name}
+					description={variant?.description}
 				/>
 			</RouterListItemButton>
-		);
-	}
-
-	const {
-		amount,
-		unit,
-		formattedAmount,
-		formattedConvertedAmount,
-		variantDescription,
-	} = getRecipeIngredientDetail(line, scale);
-
-	return (
-		<RouterListItemButton
-			to="/ingredients/$id"
-			params={{ id: line.ingredient.id }}
-			search={{
-				variantId: line.ingredientVariantId,
-				// Without a known unit, the amount would be read in the unit of the variant.
-				servingSize: unit !== undefined ? amount : undefined,
-				unit,
-			}}
-			sx={buttonSx}
-		>
-			<LineContent
-				amount={formattedAmount}
-				convertedAmount={formattedConvertedAmount}
-				name={line.ingredient.name}
-				description={variantDescription}
-			/>
-		</RouterListItemButton>
+			{variant?.shopUrl !== undefined && (
+				<ShopLinkButton
+					shopUrl={variant.shopUrl}
+					ingredientName={line.ingredient.name}
+					variantDescription={variant.description}
+				/>
+			)}
+		</ListItem>
 	);
 };
 
@@ -165,16 +172,12 @@ const RecipeIngredientList = ({
 							sx={{ mx: -1 }}
 						>
 							{group.recipeIngredients.map((recipeIngredient, index) => (
-								<ListItem
+								<RecipeIngredientListItem
 									// biome-ignore lint/suspicious/noArrayIndexKey: The same ingredient can occur multiple times and the list is static.
 									key={index}
-									disablePadding
-								>
-									<RecipeIngredientListItem
-										recipeIngredient={recipeIngredient}
-										scale={scale}
-									/>
-								</ListItem>
+									recipeIngredient={recipeIngredient}
+									scale={scale}
+								/>
 							))}
 						</List>
 					</Box>

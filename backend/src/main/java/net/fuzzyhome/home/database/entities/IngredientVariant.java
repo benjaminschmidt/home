@@ -57,6 +57,10 @@ public class IngredientVariant {
     @NonNull
     private String description;
 
+    @Column(length = 2048)
+    @Nullable
+    private String shopUrl;
+
     @NonNull
     @Column(nullable = false)
     private Boolean defaultVariant;

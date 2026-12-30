@@ -662,7 +662,9 @@ class IngredientsApiITest {
             .ifPresent(ingredientVariants -> ingredientVariants.forEach(variant -> variant.setIngredient(ingredient)));
         ingredientRepository.saveAndFlush(ingredient);
 
-        final var ingredientVariantWriteRequest = Instancio.of(IngredientVariantWriteRequest.class).create();
+        final var ingredientVariantWriteRequest = Instancio.of(IngredientVariantWriteRequest.class)
+            .set(field(IngredientVariantWriteRequest::getShopUrl), "https://shop.example/product?id=1")
+            .create();
 
         // when
         final var result = mockMvc.perform(post("/ingredients/{ingredientId}/variants", ingredient.getId())
@@ -678,6 +680,8 @@ class IngredientsApiITest {
         );
         assertThat(response).extracting(IngredientVariantDto::getDescription)
             .isEqualTo(ingredientVariantWriteRequest.getDescription());
+        assertThat(response).extracting(IngredientVariantDto::getShopUrl)
+            .isEqualTo(ingredientVariantWriteRequest.getShopUrl());
     }
 
     @Test
@@ -743,6 +747,7 @@ class IngredientsApiITest {
 
         final var ingredientVariantWriteRequest = Instancio.of(IngredientVariantWriteRequest.class)
             .set(field(IngredientVariantWriteRequest::getDescription), "changed description")
+            .set(field(IngredientVariantWriteRequest::getShopUrl), "https://shop.example/changed")
             .create();
 
         // when / then
@@ -794,6 +799,7 @@ class IngredientsApiITest {
 
         final var ingredientVariantWriteRequest = Instancio.of(IngredientVariantWriteRequest.class)
             .set(field(IngredientVariantWriteRequest::getDescription), "renamed variant")
+            .set(field(IngredientVariantWriteRequest::getShopUrl), "https://shop.example/changed")
             .create();
 
         // when
@@ -813,7 +819,56 @@ class IngredientsApiITest {
         );
         assertThat(response).extracting(IngredientVariantDto::getDescription)
             .isEqualTo(ingredientVariantWriteRequest.getDescription());
+        assertThat(response).extracting(IngredientVariantDto::getShopUrl)
+            .isEqualTo(ingredientVariantWriteRequest.getShopUrl());
         assertThat(response.getId()).isEqualTo(ingredientVariant.getId());
+    }
+
+    @SneakyThrows
+    @Test
+    void updateIngredientVariant_removes_shopUrl() {
+        // given
+        final var ingredientVariant = IngredientVariant.builder()
+            .description("variant")
+            .defaultVariant(false)
+            .shopUrl("https://shop.example/product")
+            .build();
+        final var ingredient = Ingredient.builder()
+            .name("ingredient")
+            .ingredientVariants(List.of(ingredientVariant))
+            .build();
+        ingredientVariant.setIngredient(ingredient);
+        ingredientRepository.saveAndFlush(ingredient);
+
+        // when
+        mockMvc.perform(put(
+                "/ingredients/{ingredientId}/variants/{variantId}",
+                ingredient.getId(),
+                ingredientVariant.getId()
+            ).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"description\": \"variant\"}"))
+            .andExpect(status().isOk());
+
+        // then
+        assertThat(ingredientVariantRepository.findAll()).singleElement()
+            .extracting(IngredientVariant::getShopUrl)
+            .isNull();
+    }
+
+    @SneakyThrows
+    @Test
+    void addIngredientVariant_rejects_shopUrl_that_is_not_a_web_link() {
+        // given
+        final var ingredient = ingredientRepository.saveAndFlush(Ingredient.builder().name("ingredient").build());
+
+        // when
+        mockMvc.perform(post("/ingredients/{ingredientId}/variants", ingredient.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"description\": \"variant\", \"shopUrl\": \"javascript:alert(1)\"}"))
+            .andExpect(status().isBadRequest());
+
+        // then
+        assertThat(ingredientVariantRepository.findAll()).isEmpty();
     }
 
     @SneakyThrows

@@ -254,6 +254,19 @@ const IngredientVariantForm = forwardRef<
 								)}
 							</form.AppField>
 
+							<form.AppField name="shopUrl">
+								{(field) => (
+									<TextField
+										disabled={inputsDisabled}
+										label="Shop link"
+										inputMode="url"
+										value={field.state.value}
+										handleChange={field.handleChange}
+										errorMessage={field.state.meta.errors[0]?.message}
+									/>
+								)}
+							</form.AppField>
+
 							<Box
 								sx={{
 									display: "grid",

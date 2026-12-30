@@ -165,6 +165,45 @@ describe("RecipeDetail", () => {
 		});
 	});
 
+	test("links to the shop of the used variant next to the ingredient", async () => {
+		// given
+		const variants = [
+			ingredientVariantFactory.build({
+				defaultVariant: true,
+				shopUrl: "https://shop.example/fresh",
+			}),
+			ingredientVariantFactory.build({
+				description: "Frozen",
+				shopUrl: "https://shop.example/frozen",
+			}),
+		];
+		const peas = ingredientFactory.build({
+			name: "Peas",
+			ingredientVariants: variants,
+		});
+		const soup = recipeFactory.build({
+			recipeIngredients: [
+				recipeIngredientFactory.build({
+					ingredientVariantId: variants[1].id,
+					ingredient: peas,
+				}),
+				...recipe.recipeIngredients,
+			],
+		});
+
+		// when
+		await renderWithRouter(<RecipeDetail recipe={soup} />);
+
+		// then
+		expect(screen.getAllByRole("link", { name: /^Buy/ })).toHaveLength(1);
+		const shopLink = screen.getByRole("link", { name: "Buy Peas (Frozen)" });
+		expect(shopLink).toHaveProperty("href", "https://shop.example/frozen");
+		expect(shopLink).toHaveProperty("target", "_blank");
+		const ingredientLink = screen.getByRole("link", { name: /Peas ?Frozen/ });
+		expect(ingredientLink.contains(shopLink)).toBe(false);
+		expect(getLinkUrl(/Peas ?Frozen/).pathname).toBe(`/ingredients/${peas.id}`);
+	});
+
 	test("links to a sub-recipe with the scaled portions", async () => {
 		// given
 		const guacamole = subRecipeFactory.build({ name: "Guacamole" });

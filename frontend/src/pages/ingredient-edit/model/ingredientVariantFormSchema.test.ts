@@ -9,6 +9,7 @@ const createDraft = (
 	overrides: Partial<IngredientVariantFormValues> = {},
 ): IngredientVariantFormValues => ({
 	description: "Whole",
+	shopUrl: "https://shop.example/bread",
 	unit: "GRAM",
 	servingSize: "100",
 	calories: "165",
@@ -24,7 +25,10 @@ const createDraft = (
 describe("ingredientVariantFormSchema", () => {
 	it("parses and trims a complete variant", () => {
 		const result = ingredientVariantFormSchema.safeParse(
-			createDraft({ description: "  Whole " }),
+			createDraft({
+				description: "  Whole ",
+				shopUrl: " https://shop.example/bread ",
+			}),
 		);
 
 		expect(result.success).toBe(true);
@@ -32,6 +36,7 @@ describe("ingredientVariantFormSchema", () => {
 
 		expect(result.data).toEqual({
 			description: "Whole",
+			shopUrl: "https://shop.example/bread",
 			unit: "GRAM",
 			servingSize: 100,
 			calories: 165,
@@ -99,6 +104,24 @@ describe("ingredientVariantFormSchema", () => {
 			expect(result.success).toBe(false);
 		},
 	);
+
+	it.each(["", "  "])("maps a blank shop link to undefined (%j)", (shopUrl) => {
+		expect(
+			ingredientVariantFormSchema.parse(createDraft({ shopUrl })).shopUrl,
+		).toBeUndefined();
+	});
+
+	it.each([
+		"shop.example",
+		"https://",
+		"https://shop.example/a b",
+		"javascript:alert(1)",
+		`https://shop.example/${"a".repeat(2048)}`,
+	])("rejects an invalid shop link (%s)", (shopUrl) => {
+		expect(
+			ingredientVariantFormSchema.safeParse(createDraft({ shopUrl })).success,
+		).toBe(false);
+	});
 
 	it("accepts zero nutrition values", () => {
 		const result = ingredientVariantFormSchema.safeParse(

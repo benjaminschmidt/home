@@ -10,6 +10,7 @@ import {
 	getCustomIngredient,
 	getIngredientNutritionDetailArray,
 	getIngredientVariantOptions,
+	ShopLinkButton,
 } from "@/entities/ingredients";
 import { ServingGridElement } from "@/pages/ingredient-display/ui/ServingGridElement.tsx";
 import { CardActionSelector, CardHeader } from "@/shared/ui/card";
@@ -47,6 +48,8 @@ const IngredientDetail = ({
 		);
 		return foundDefaultIndex !== -1 ? foundDefaultIndex : 0;
 	})();
+	// Undefined for an ingredient without variants.
+	const selectedVariant = ingredientVariants.at(defaultIndex);
 
 	const errorContext: string[] = [];
 	const ingredient = getCustomIngredient(
@@ -82,13 +85,22 @@ const IngredientDetail = ({
 					<CardHeader
 						title={ingredient.name}
 						action={
-							<RouterIconButton
-								to="/ingredients/$id/edit"
-								params={{ id: ingredientDto.id }}
-								aria-label="Edit ingredient"
-							>
-								<EditOutlinedIcon fontSize="small" />
-							</RouterIconButton>
+							<>
+								{selectedVariant?.shopUrl !== undefined && (
+									<ShopLinkButton
+										shopUrl={selectedVariant.shopUrl}
+										ingredientName={ingredientDto.name}
+										variantDescription={selectedVariant.description}
+									/>
+								)}
+								<RouterIconButton
+									to="/ingredients/$id/edit"
+									params={{ id: ingredientDto.id }}
+									aria-label="Edit ingredient"
+								>
+									<EditOutlinedIcon fontSize="small" />
+								</RouterIconButton>
+							</>
 						}
 					/>
 

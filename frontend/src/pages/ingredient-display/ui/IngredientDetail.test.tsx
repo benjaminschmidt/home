@@ -151,4 +151,46 @@ describe("IngredientDetail", () => {
 			expect.stringContaining(`/ingredients/${ingredient.id}/edit`),
 		);
 	});
+
+	test("links to the shop of the selected variant only", async () => {
+		// given
+		const variants = [
+			ingredientVariantFactory.build({
+				description: "Fresh",
+				defaultVariant: true,
+				shopUrl: "https://shop.example/fresh",
+			}),
+			ingredientVariantFactory.build({
+				description: "Frozen",
+				shopUrl: "https://shop.example/frozen",
+			}),
+			ingredientVariantFactory.build({ description: "Homegrown" }),
+		];
+		const ingredient = ingredientFactory.build({
+			name: "Peas",
+			ingredientVariants: variants,
+		});
+		const getShopLinks = async (rawVariantId?: string) => {
+			await renderWithRouter(
+				<IngredientDetail
+					ingredientDto={ingredient}
+					rawVariantId={rawVariantId}
+				/>,
+			);
+			const links = screen
+				.queryAllByRole<HTMLAnchorElement>("link", { name: /^Buy/ })
+				.map((link) => [link.getAttribute("aria-label"), link.href]);
+			cleanup();
+			return links;
+		};
+
+		// then
+		expect(await getShopLinks()).toEqual([
+			["Buy Peas (Fresh)", "https://shop.example/fresh"],
+		]);
+		expect(await getShopLinks(variants[1].id)).toEqual([
+			["Buy Peas (Frozen)", "https://shop.example/frozen"],
+		]);
+		expect(await getShopLinks(variants[2].id)).toEqual([]);
+	});
 });

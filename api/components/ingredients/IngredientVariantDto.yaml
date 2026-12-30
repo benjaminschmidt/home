@@ -11,6 +11,9 @@ properties:
   description:
     type: string
     nullable: false
+  shopUrl:
+    type: string
+    description: "Link to a place where the variant can be bought."
   defaultVariant:
     type: boolean
     nullable: false

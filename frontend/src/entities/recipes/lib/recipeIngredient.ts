@@ -67,6 +67,10 @@ const getRecipeIngredientDetail = (
 ) => {
 	const amount = recipeIngredient.amount * scale;
 	const unit = getRecipeIngredientUnit(recipeIngredient);
+	const variant = findIngredientVariant(
+		recipeIngredient.ingredient.ingredientVariants,
+		recipeIngredient.ingredientVariantId,
+	);
 
 	return {
 		amount,
@@ -78,10 +82,7 @@ const getRecipeIngredientDetail = (
 			recipeIngredient,
 			amount,
 		),
-		variantDescription: findIngredientVariant(
-			recipeIngredient.ingredient.ingredientVariants,
-			recipeIngredient.ingredientVariantId,
-		)?.description,
+		variant,
 	};
 };
 

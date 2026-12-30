@@ -17,6 +17,7 @@ import {
 type IngredientVariantFormInitialValues = Pick<
 	IngredientVariantDto,
 	| "description"
+	| "shopUrl"
 	| "unit"
 	| "servingSize"
 	| "calories"
@@ -35,6 +36,7 @@ const createIngredientVariantFormDefaultValues = (
 	initialValues?: Partial<IngredientVariantFormInitialValues>,
 ): IngredientVariantFormValues => ({
 	description: initialValues?.description ?? "",
+	shopUrl: initialValues?.shopUrl ?? "",
 	unit: initialValues?.unit ?? NO_VARIANT_UNIT,
 	servingSize: formatDraftValue(initialValues?.servingSize),
 	calories: formatDraftValue(initialValues?.calories),
@@ -53,6 +55,7 @@ const toIngredientVariantWriteRequest = (
 
 	return {
 		description: parsedValue.description,
+		shopUrl: parsedValue.shopUrl,
 		unit:
 			parsedValue.unit === NO_VARIANT_UNIT || !isGenericUnit(parsedValue.unit)
 				? undefined

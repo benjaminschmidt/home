@@ -7,6 +7,11 @@ properties:
   description:
     type: string
     nullable: false
+  shopUrl:
+    type: string
+    maxLength: 2048
+    pattern: '^https?://\S+$'
+    description: "Link to a place where the variant can be bought."
   unit:
     $ref: './GenericUnitDto.yaml'
   servingSize:

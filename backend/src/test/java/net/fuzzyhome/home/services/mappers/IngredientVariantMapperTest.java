@@ -48,6 +48,19 @@ class IngredientVariantMapperTest {
     }
 
     @Test
+    void maps_to_dto_field_shopUrl() {
+        // given
+        final var ingredientVariant = Instancio.of(IngredientVariant.class).create();
+
+        // when
+        final var result = ingredientVariantMapper.mapIngredientVariantToDto(ingredientVariant);
+
+        // then
+        assertThat(result).extracting(IngredientVariantDto::getShopUrl)
+            .isEqualTo(ingredientVariant.getShopUrl());
+    }
+
+    @Test
     void maps_to_dto_field_defaultVariant() {
         // given
         final var ingredientVariant = Instancio.of(IngredientVariant.class).create();
@@ -205,6 +218,20 @@ class IngredientVariantMapperTest {
         // then
         assertThat(result).extracting(IngredientVariant::getDescription)
             .isEqualTo(ingredientVariantWriteRequest.getDescription());
+    }
+
+    @Test
+    void maps_to_entity_field_shopUrl() {
+        // given
+        final var ingredientVariantWriteRequest = Instancio.of(IngredientVariantWriteRequest.class).create();
+        final var ingredient = Instancio.of(Ingredient.class).create();
+
+        // when
+        final var result = ingredientVariantMapper.mapWriteRequestToIngredientVariant(ingredientVariantWriteRequest, ingredient);
+
+        // then
+        assertThat(result).extracting(IngredientVariant::getShopUrl)
+            .isEqualTo(ingredientVariantWriteRequest.getShopUrl());
     }
 
     @Test
@@ -378,6 +405,23 @@ class IngredientVariantMapperTest {
         // then
         assertThat(result).extracting(IngredientVariant::getDescription)
             .isEqualTo(ingredientVariantWriteRequest.getDescription());
+    }
+
+    @Test
+    void updates_entity_field_shopUrl() {
+        // given
+        final var ingredientVariant = Instancio.of(IngredientVariant.class).create();
+        final var ingredientVariantWriteRequest = Instancio.of(IngredientVariantWriteRequest.class).create();
+
+        // when
+        final var result = ingredientVariantMapper.updateIngredientVariantFromWriteRequest(
+            ingredientVariant,
+            ingredientVariantWriteRequest
+        );
+
+        // then
+        assertThat(result).extracting(IngredientVariant::getShopUrl)
+            .isEqualTo(ingredientVariantWriteRequest.getShopUrl());
     }
 
     @Test

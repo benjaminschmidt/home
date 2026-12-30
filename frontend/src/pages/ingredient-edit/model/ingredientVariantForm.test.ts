@@ -8,6 +8,7 @@ describe("ingredient variant form model", () => {
 	test("creates defaults from a stored variant", () => {
 		const defaults = createIngredientVariantFormDefaultValues({
 			description: "  Whole ",
+			shopUrl: "https://shop.example/bread",
 			unit: "GRAM",
 			servingSize: 100,
 			calories: 165,
@@ -21,6 +22,7 @@ describe("ingredient variant form model", () => {
 
 		expect(defaults).toEqual({
 			description: "  Whole ",
+			shopUrl: "https://shop.example/bread",
 			unit: "GRAM",
 			servingSize: "100",
 			calories: "165",
@@ -41,6 +43,7 @@ describe("ingredient variant form model", () => {
 
 		expect(request).toEqual({
 			description: "Whole",
+			shopUrl: undefined,
 			unit: undefined,
 			servingSize: undefined,
 			calories: undefined,
@@ -56,6 +59,7 @@ describe("ingredient variant form model", () => {
 	test("maps all writable fields to a variant request", () => {
 		const request = toIngredientVariantWriteRequest({
 			description: "Whole",
+			shopUrl: "https://shop.example/bread",
 			unit: "GRAM",
 			servingSize: "100",
 			calories: "165",
@@ -69,6 +73,7 @@ describe("ingredient variant form model", () => {
 
 		expect(request).toEqual({
 			description: "Whole",
+			shopUrl: "https://shop.example/bread",
 			unit: "GRAM",
 			servingSize: 100,
 			calories: 165,

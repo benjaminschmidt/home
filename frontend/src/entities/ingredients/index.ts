@@ -37,3 +37,4 @@ export {
 	weightUnitDtoArray,
 } from "@/entities/ingredients/lib/unitType.ts";
 export type { Ingredient } from "@/entities/ingredients/model/ingredient.ts";
+export { ShopLinkButton } from "@/entities/ingredients/ui/ShopLinkButton.tsx";
