@@ -67,24 +67,25 @@ const RecipeDetail = ({
 					}
 				/>
 
-				{recipe.labels.length > 0 && (
-					<CardContent sx={{ pt: 2, pb: 0, px: { xs: 2, sm: 2.5 } }}>
-						<RecipeLabels labels={recipe.labels} />
-					</CardContent>
-				)}
-
-				<Section title="Ingredients">
-					<Stack spacing={1.5}>
+				<CardContent sx={{ py: 2, px: { xs: 2, sm: 2.5 } }}>
+					<Stack spacing={2}>
+						{recipe.labels.length > 0 && (
+							<RecipeLabels labels={recipe.labels} />
+						)}
 						<PortionsField
 							portions={portions}
 							defaultPortions={recipe.portions}
 							onPortionsChange={onPortionsChange}
 						/>
-						<RecipeIngredientList
-							recipeIngredients={recipe.recipeIngredients}
-							scale={portions / recipe.portions}
-						/>
 					</Stack>
+				</CardContent>
+				<Divider />
+
+				<Section title="Ingredients">
+					<RecipeIngredientList
+						recipeIngredients={recipe.recipeIngredients}
+						scale={portions / recipe.portions}
+					/>
 				</Section>
 				<Divider />
 

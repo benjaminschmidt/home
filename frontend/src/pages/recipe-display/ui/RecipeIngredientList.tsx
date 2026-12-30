@@ -136,7 +136,7 @@ const RecipeIngredientList = ({
 	}
 
 	return (
-		<Stack spacing={2}>
+		<Stack spacing={3}>
 			{groupRecipeIngredients(recipeIngredients).map((group, groupIndex) => {
 				const headingId = `${headingIdPrefix}-${groupIndex}`;
 
@@ -149,9 +149,11 @@ const RecipeIngredientList = ({
 								sx={{
 									typography: "body2",
 									fontWeight: "fontWeightBold",
-									color: "text.secondary",
 									overflowWrap: "anywhere",
+									pb: 0.75,
 									mb: 0.5,
+									borderBottom: 1,
+									borderColor: "divider",
 								}}
 							>
 								{group.name}
