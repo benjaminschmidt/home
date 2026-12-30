@@ -4,10 +4,18 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { RecipeDetail } from "@/pages/recipe-display/ui/RecipeDetail.tsx";
+import { downloadJson } from "@/shared/lib/downloadJson.ts";
 import {
 	customUnitFactory,
 	ingredientFactory,
@@ -17,7 +25,12 @@ import {
 	subRecipeFactory,
 } from "@/shared/testing";
 
-afterEach(cleanup);
+vi.mock("@/shared/lib/downloadJson.ts", () => ({ downloadJson: vi.fn() }));
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
 
 const renderWithRouter = async (ui: ReactNode) => {
 	const router = createRouter({
@@ -225,6 +238,24 @@ describe("RecipeDetail", () => {
 		// then
 		expect(getLinkUrl(/Edit recipe/).pathname).toBe(
 			`/recipes/${recipe.id}/edit`,
+		);
+	});
+
+	test("downloads the saved recipe regardless of the selected portions", async () => {
+		// given
+		await renderWithRouter(<RecipeDetail recipe={recipe} rawPortions={6} />);
+		const button = screen.getByRole("button", { name: "Download recipe" });
+
+		// when
+		fireEvent.click(button);
+
+		// then
+		expect(downloadJson).toHaveBeenCalledExactlyOnceWith(
+			"Pancakes.json",
+			recipe,
+		);
+		expect(button.nextElementSibling).toBe(
+			screen.getByRole("link", { name: "Edit recipe" }),
 		);
 	});
 

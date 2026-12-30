@@ -1,8 +1,10 @@
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { RecipeDto } from "home-api";
@@ -14,6 +16,7 @@ import {
 import { PortionsField } from "@/pages/recipe-display/ui/PortionsField.tsx";
 import { RecipeIngredientList } from "@/pages/recipe-display/ui/RecipeIngredientList.tsx";
 import { RecipeInstructionList } from "@/pages/recipe-display/ui/RecipeInstructionList.tsx";
+import { downloadJson } from "@/shared/lib/downloadJson.ts";
 import { CardHeader } from "@/shared/ui/card";
 import { DescriptionList, DescriptionListItem } from "@/shared/ui/dl";
 import { RouterIconButton } from "@/shared/ui/router";
@@ -57,13 +60,21 @@ const RecipeDetail = ({
 				<CardHeader
 					title={recipe.name}
 					action={
-						<RouterIconButton
-							to="/recipes/$id/edit"
-							params={{ id: recipe.id }}
-							aria-label="Edit recipe"
-						>
-							<EditOutlinedIcon fontSize="small" />
-						</RouterIconButton>
+						<>
+							<IconButton
+								aria-label="Download recipe"
+								onClick={() => downloadJson(`${recipe.name}.json`, recipe)}
+							>
+								<FileDownloadOutlinedIcon fontSize="small" />
+							</IconButton>
+							<RouterIconButton
+								to="/recipes/$id/edit"
+								params={{ id: recipe.id }}
+								aria-label="Edit recipe"
+							>
+								<EditOutlinedIcon fontSize="small" />
+							</RouterIconButton>
+						</>
 					}
 				/>
 
