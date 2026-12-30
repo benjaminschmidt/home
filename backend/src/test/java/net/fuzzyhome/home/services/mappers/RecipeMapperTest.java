@@ -48,6 +48,7 @@ class RecipeMapperTest {
         assertThat(result.getId()).isEqualTo(recipe.getId());
         assertThat(result.getName()).isEqualTo(recipe.getName());
         assertThat(result.getPortions()).isEqualTo(recipe.getPortions());
+        assertThat(result.getSourceUrl()).isEqualTo(recipe.getSourceUrl());
         assertThat(result.getFavorite()).isEqualTo(recipe.getFavorite());
         assertThat(result.getLabels()).isEmpty();
         assertThat(result.getRecipeIngredients()).isEmpty();
@@ -137,6 +138,7 @@ class RecipeMapperTest {
         assertThat(result.getLabels()).isEmpty();
         assertThat(result.getName()).isEqualTo(recipeWriteRequest.getName());
         assertThat(result.getPortions()).isEqualTo(recipeWriteRequest.getPortions());
+        assertThat(result.getSourceUrl()).isEqualTo(recipeWriteRequest.getSourceUrl());
         assertThat(result.getFavorite()).isEqualTo(recipeWriteRequest.getFavorite());
         assertThat(result.getRecipeIngredients()).isEmpty();
         assertThat(result.getRecipeInstructions()).isEmpty();
@@ -157,6 +159,7 @@ class RecipeMapperTest {
         assertThat(result.getId()).isEqualTo(id);
         assertThat(result.getName()).isEqualTo(recipeWriteRequest.getName());
         assertThat(result.getPortions()).isEqualTo(recipeWriteRequest.getPortions());
+        assertThat(result.getSourceUrl()).isEqualTo(recipeWriteRequest.getSourceUrl());
         assertThat(result.getFavorite()).isEqualTo(recipeWriteRequest.getFavorite());
     }
 }

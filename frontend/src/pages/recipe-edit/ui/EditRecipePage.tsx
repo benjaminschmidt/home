@@ -170,6 +170,19 @@ const EditRecipePageContent = (props: EditRecipePageProps) => {
 									/>
 								)}
 							</form.AppField>
+							<form.AppField name="sourceUrl">
+								{(field) => (
+									<TextField
+										disabled={isSubmitting}
+										label="Source link"
+										inputMode="url"
+										value={field.state.value}
+										handleBlur={field.handleBlur}
+										handleChange={field.handleChange}
+										errorMessage={field.state.meta.errors[0]?.message}
+									/>
+								)}
+							</form.AppField>
 							<form.AppField name="labels">
 								{(field) => (
 									<RecipeLabelsField

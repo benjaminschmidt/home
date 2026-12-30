@@ -186,7 +186,8 @@ class RecipesApiITest {
         "{\"name\": \"Cake\", \"portions\": 0, \"favorite\": false, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": []}",
         "{\"name\": \"Cake\", \"portions\": 1, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": []}",
         "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": [{}]}",
-        "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}"
+        "{\"name\": \"Cake\", \"portions\": 1, \"favorite\": false, \"recipeIngredients\": [], \"recipeInstructions\": []}",
+        "{\"name\": \"Cake\", \"portions\": 1, \"sourceUrl\": \"javascript:alert(1)\", \"favorite\": false, \"labels\": [], \"recipeIngredients\": [], \"recipeInstructions\": []}"
     })
     void createRecipeRejectsInvalidBody(final String body) {
         mockMvc.perform(post("/recipes").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -239,6 +240,32 @@ class RecipesApiITest {
         assertThat(jdbcTemplate.queryForList(
             "SELECT step_number FROM recipe_instruction ORDER BY step_number", Integer.class
         )).containsExactly(1, 2);
+    }
+
+    @Test
+    void sourceUrlIsCreatedUpdatedAndRemoved() {
+        // given
+        final var request = recipeRequest("Pancakes", List.of());
+        request.setSourceUrl("https://recipes.example/pancakes?id=1");
+
+        // when
+        final var created = create(request);
+
+        // then
+        assertThat(fetch(created.getId()).getSourceUrl()).isEqualTo("https://recipes.example/pancakes?id=1");
+
+        // when
+        request.setSourceUrl("https://recipes.example/changed");
+        update(created.getId(), request);
+
+        // then
+        assertThat(fetch(created.getId()).getSourceUrl()).isEqualTo("https://recipes.example/changed");
+
+        // when
+        update(created.getId(), recipeRequest("Pancakes", List.of()));
+
+        // then
+        assertThat(fetch(created.getId()).getSourceUrl()).isNull();
     }
 
     @Test

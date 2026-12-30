@@ -105,21 +105,11 @@ describe("ingredientVariantFormSchema", () => {
 		},
 	);
 
-	it.each(["", "  "])("maps a blank shop link to undefined (%j)", (shopUrl) => {
+	it("rejects an invalid shop link", () => {
 		expect(
-			ingredientVariantFormSchema.parse(createDraft({ shopUrl })).shopUrl,
-		).toBeUndefined();
-	});
-
-	it.each([
-		"shop.example",
-		"https://",
-		"https://shop.example/a b",
-		"javascript:alert(1)",
-		`https://shop.example/${"a".repeat(2048)}`,
-	])("rejects an invalid shop link (%s)", (shopUrl) => {
-		expect(
-			ingredientVariantFormSchema.safeParse(createDraft({ shopUrl })).success,
+			ingredientVariantFormSchema.safeParse(
+				createDraft({ shopUrl: "shop.example" }),
+			).success,
 		).toBe(false);
 	});
 

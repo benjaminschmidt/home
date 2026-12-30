@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalUrlSchema } from "@/shared/lib/optionalUrlSchema.ts";
 
 const NO_VARIANT_UNIT = "";
 
@@ -38,20 +39,9 @@ const optionalPositiveNumberSchema = z
 		return value;
 	});
 
-// Matches the constraints of the API.
-const optionalShopUrlSchema = z
-	.string()
-	.trim()
-	.max(2048, "Must be at most 2048 characters")
-	.regex(
-		/^(https?:\/\/\S+)?$/,
-		"Must be a link starting with http:// or https://",
-	)
-	.transform((shopUrl) => (shopUrl === "" ? undefined : shopUrl));
-
 const ingredientVariantFormSchema = z.object({
 	description: z.string().trim().min(1, "Description is required"),
-	shopUrl: optionalShopUrlSchema,
+	shopUrl: optionalUrlSchema,
 	unit: z.string(),
 	servingSize: optionalPositiveNumberSchema,
 	calories: optionalNonNegativeNumberSchema,

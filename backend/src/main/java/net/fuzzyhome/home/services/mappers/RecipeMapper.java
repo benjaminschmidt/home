@@ -31,6 +31,7 @@ public class RecipeMapper {
             .id(Objects.requireNonNull(recipe.getId()))
             .name(recipe.getName())
             .portions(recipe.getPortions())
+            .sourceUrl(recipe.getSourceUrl())
             .favorite(recipe.getFavorite())
             .labels(Optional.ofNullable(recipe.getLabels())
                 .orElse(Set.of())
@@ -56,6 +57,7 @@ public class RecipeMapper {
         return Recipe.builder()
             .name(recipeWriteRequest.getName())
             .portions(recipeWriteRequest.getPortions())
+            .sourceUrl(recipeWriteRequest.getSourceUrl())
             .favorite(recipeWriteRequest.getFavorite())
             .labels(new HashSet<>())
             .recipeIngredients(new ArrayList<>())
@@ -70,6 +72,7 @@ public class RecipeMapper {
     ) {
         recipe.setName(recipeWriteRequest.getName());
         recipe.setPortions(recipeWriteRequest.getPortions());
+        recipe.setSourceUrl(recipeWriteRequest.getSourceUrl());
         recipe.setFavorite(recipeWriteRequest.getFavorite());
         return recipe;
     }

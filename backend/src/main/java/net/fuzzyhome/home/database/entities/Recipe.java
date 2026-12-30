@@ -52,6 +52,10 @@ public class Recipe {
     @NonNull
     private Integer portions;
 
+    @Column(length = 2048)
+    @Nullable
+    private String sourceUrl;
+
     @Column(nullable = false)
     @NonNull
     private Boolean favorite;

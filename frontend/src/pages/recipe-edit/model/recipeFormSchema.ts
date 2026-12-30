@@ -1,5 +1,6 @@
 import type { IngredientDto, SubRecipeDto } from "home-api";
 import { z } from "zod";
+import { optionalUrlSchema } from "@/shared/lib/optionalUrlSchema.ts";
 
 const NO_SELECTION = "";
 const MAX_LABEL_LENGTH = 50;
@@ -102,6 +103,7 @@ const recipeInstructionSchema = z.object({
 const recipeFormSchema = z.object({
 	name: z.string().trim().min(1, "Name is required"),
 	portions: portionsSchema,
+	sourceUrl: optionalUrlSchema,
 	favorite: z.boolean(),
 	labels: z.array(z.string().trim().min(1).max(MAX_LABEL_LENGTH)),
 	recipeIngredients: recipeIngredientsSchema,

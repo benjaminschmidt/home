@@ -31,6 +31,7 @@ describe("toRecipeWriteRequest", () => {
 		const recipe = recipeFactory.build({
 			name: " Soup ",
 			portions: 4,
+			sourceUrl: "https://recipes.example/soup",
 			favorite: true,
 			labels: ["Quick", "Vegan"],
 			recipeIngredients: [first, second],
@@ -44,6 +45,7 @@ describe("toRecipeWriteRequest", () => {
 		expect(request).toStrictEqual({
 			name: "Soup",
 			portions: 4,
+			sourceUrl: "https://recipes.example/soup",
 			favorite: true,
 			labels: ["Quick", "Vegan"],
 			recipeIngredients: [

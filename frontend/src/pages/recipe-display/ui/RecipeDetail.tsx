@@ -16,6 +16,7 @@ import {
 import { PortionsField } from "@/pages/recipe-display/ui/PortionsField.tsx";
 import { RecipeIngredientList } from "@/pages/recipe-display/ui/RecipeIngredientList.tsx";
 import { RecipeInstructionList } from "@/pages/recipe-display/ui/RecipeInstructionList.tsx";
+import { RecipeSource } from "@/pages/recipe-display/ui/RecipeSource.tsx";
 import { downloadJson } from "@/shared/lib/downloadJson.ts";
 import { CardHeader } from "@/shared/ui/card";
 import { DescriptionList, DescriptionListItem } from "@/shared/ui/dl";
@@ -80,8 +81,23 @@ const RecipeDetail = ({
 
 				<CardContent sx={{ py: 2, px: { xs: 2, sm: 2.5 } }}>
 					<Stack spacing={2}>
-						{recipe.labels.length > 0 && (
-							<RecipeLabels labels={recipe.labels} />
+						{(recipe.labels.length > 0 || recipe.sourceUrl !== undefined) && (
+							<Stack
+								direction="row"
+								useFlexGap
+								sx={{
+									flexWrap: "wrap",
+									alignItems: "center",
+									justifyContent: "space-between",
+									columnGap: 2,
+									rowGap: 1,
+								}}
+							>
+								<RecipeLabels labels={recipe.labels} />
+								{recipe.sourceUrl !== undefined && (
+									<RecipeSource sourceUrl={recipe.sourceUrl} />
+								)}
+							</Stack>
 						)}
 						<PortionsField
 							portions={portions}

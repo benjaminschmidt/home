@@ -204,6 +204,29 @@ describe("RecipeDetail", () => {
 		expect(getLinkUrl(/Peas ?Frozen/).pathname).toBe(`/ingredients/${peas.id}`);
 	});
 
+	test("links to the source of the recipe", async () => {
+		// given
+		const sourceUrl = "https://www.recipes.example/pancakes";
+
+		// when
+		await renderWithRouter(<RecipeDetail recipe={{ ...recipe, sourceUrl }} />);
+
+		// then
+		const link = screen.getByRole("link", {
+			name: "Source: recipes.example",
+		});
+		expect(link).toHaveProperty("href", sourceUrl);
+		expect(link).toHaveProperty("target", "_blank");
+	});
+
+	test("shows no source for a recipe without a link", async () => {
+		// when
+		await renderWithRouter(<RecipeDetail recipe={recipe} />);
+
+		// then
+		expect(screen.queryByRole("link", { name: /^Source:/ })).toBeNull();
+	});
+
 	test("links to a sub-recipe with the scaled portions", async () => {
 		// given
 		const guacamole = subRecipeFactory.build({ name: "Guacamole" });

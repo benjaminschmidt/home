@@ -212,6 +212,64 @@ describe("EditRecipePage", () => {
 		expect(favorite.checked).toBe(false);
 	});
 
+	test("saves a valid source link only", async () => {
+		// given
+		const sourceUrl = "https://recipes.example/pancakes";
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: { ...recipe, sourceUrl },
+			error: undefined,
+		});
+		renderEditPage();
+		const input = screen.getByLabelText("Source link");
+
+		// when
+		type(input, "recipes.example");
+
+		// then
+		expect(
+			screen.getByText("Must be a link starting with http:// or https://"),
+		).toBeTruthy();
+		expect(button("Save").disabled).toBe(true);
+
+		// when
+		type(input, sourceUrl);
+		click("Save");
+
+		// then
+		await waitFor(() =>
+			expect(screen.queryByText("Unsaved changes")).toBeNull(),
+		);
+		expect(updateRecipe).toHaveBeenCalledExactlyOnceWith({
+			path: { recipeId: recipe.id },
+			body: expect.objectContaining({ sourceUrl }),
+		});
+		expect(values("Source link")).toEqual([sourceUrl]);
+	});
+
+	test("removes a cleared source link", async () => {
+		// given
+		vi.mocked(updateRecipe).mockResolvedValue({
+			...responseContext,
+			data: recipe,
+			error: undefined,
+		});
+		renderEditPage({ ...recipe, sourceUrl: "https://recipes.example" });
+
+		// when
+		type(screen.getByLabelText("Source link"), "");
+		click("Save");
+
+		// then
+		await waitFor(() =>
+			expect(screen.queryByText("Unsaved changes")).toBeNull(),
+		);
+		expect(updateRecipe).toHaveBeenCalledOnce();
+		expect(
+			vi.mocked(updateRecipe).mock.calls[0][0].body.sourceUrl,
+		).toBeUndefined();
+	});
+
 	test("saves suggested, new and unconfirmed labels", async () => {
 		// given
 		vi.mocked(updateRecipe).mockResolvedValue({

@@ -1,0 +1,2 @@
+ALTER TABLE recipe
+    ADD COLUMN source_url VARCHAR(2048);

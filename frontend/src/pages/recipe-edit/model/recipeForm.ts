@@ -75,6 +75,7 @@ const createRecipeFormDefaultValues = (
 ): RecipeFormValues => ({
 	name: recipe?.name ?? "",
 	portions: String(recipe?.portions ?? 1),
+	sourceUrl: recipe?.sourceUrl ?? "",
 	favorite: recipe?.favorite ?? false,
 	labels: recipe?.labels ?? [],
 	recipeIngredients: createRecipeIngredientRows(
@@ -195,6 +196,7 @@ const toRecipeWriteRequest = (values: RecipeFormValues): RecipeWriteRequest => {
 	return {
 		name: parsedValue.name,
 		portions: parsedValue.portions,
+		sourceUrl: parsedValue.sourceUrl,
 		favorite: parsedValue.favorite,
 		labels: parsedValue.labels,
 		recipeIngredients: toRecipeIngredientWriteRequests(

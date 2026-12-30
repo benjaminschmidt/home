@@ -14,6 +14,11 @@ properties:
   portions:
     type: integer
     minimum: 1
+  sourceUrl:
+    type: string
+    maxLength: 2048
+    pattern: '^https?://\S+$'
+    description: "Link to the source of the recipe, such as the website it came from."
   favorite:
     type: boolean
   labels:
