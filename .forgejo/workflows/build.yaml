@@ -64,7 +64,7 @@ jobs:
           restore-keys: |
             pnpm-${{ runner.os }}-
       - name: Set up mise
-        uses: https://github.com/jdx/mise-action@v5.6.2
+        uses: https://github.com/jdx/mise-action@v5.7.0
         with:
           working_directory: frontend
           github_token: ${{ secrets.TOKEN_GITHUB }}
